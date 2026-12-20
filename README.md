@@ -14,7 +14,7 @@ Open a **new chat**. Select **Orchestrator** in the skills picker or use the edi
 Use $orchestrator and its named agents to add a CSV export, test quoting and review the result.
 ```
 
-For **planning only**, ask Codex to use the named `orchestrator` agent and return a plan without editing anything. The companion skill tells the main chat to coordinate all four roles. Asking for the planner alone can return just a plan.
+For **planning only**, ask `$orchestrator` for a plan without edits. The planner outlines the approach, the light worker gathers evidence, the executor assesses feasibility, and the reviewer checks the plan. All four roles stay read-only for plan-only and read-only requests.
 
 | Role | Agent | Default model | Effort |
 | --- | --- | --- | --- |
@@ -23,17 +23,21 @@ For **planning only**, ask Codex to use the named `orchestrator` agent and retur
 | Light worker | `orch_light` | GPT-6 Luna | High |
 | Reviewer | `orch_review` | GPT-6.3 Astra | High |
 
-**Manual** requires explicit skill selection. **Automatic** lets Codex choose the skill for suitable tasks. The host controls selection and may decline to delegate. Changing these settings does not replace the open chat's model or add a model to the model picker.
+**Manual** requires explicit skill selection. **Automatic** also lets Codex choose the skill for suitable tasks. Once active, the skill requires all four named profiles in both modes, including for simple tasks. The host controls selection and may decline to delegate. Changing these settings does not replace the open chat's model or add a model to the model picker.
 
 High is the default for each role. You can still change it per agent. The light worker handles small tasks like extracting a value from a document. Its name describes the scope of the assignment, independent of reasoning effort.
 
-Start a new chat after installing or changing the profiles. An older chat may lack the named agents. To require a particular agent, ask Codex to use that exact profile and stop if it is unavailable. To test all four, request all four by name and disallow fallback. Check the subagent threads for actual activity.
+Start a new chat after installing or changing the profiles. An older chat may lack the named agents.
 
 ## What happens during a task
 
-The parent sends the goal and scope to the planner. It assigns narrow lookups to the light worker and implementation to the executor. Only independent changes with disjoint files can run concurrently. After two failed attempts, or an unexpected design issue, the planner gets the evidence and revises the plan once. After a change, a separate reviewer checks the result. A rejected change gets one correction and a new review. Missing permissions or exhausted retries stop the task.
+Before starting work, the parent checks that the session advertises all four profiles. It selects each by `agent_type`, uses `fork_turns: none` for a fresh context, and lets the profile supply its saved model and reasoning effort. `task_name` is a label. If the host needs to start an agent before it can show the settings, the first message asks the agent to wait and includes no task details. While waiting, the agent stays idle without using tools or editing files. The parent verifies the selected profile, model, and effort from trusted host evidence before giving the agent its assignment, including read-only work. You can inspect the subagent threads to see what ran.
 
-These are agent instructions. The host controls tool permissions, model access and execution. Inspect subagent activity in the chat to verify what was actually delegated. If a named role is unavailable, the skill can request the same model and effort on a built-in worker. It must report an unavailable choice. The editor never makes model calls. Running Codex agents uses your existing plan and can consume additional quota.
+If a required profile or setting is missing, unavailable, mismatched, denied, or unknown, the parent withholds the assignment, leaves any unverified agent idle or closes it, and stops as `BLOCKED`. A generic or built-in agent with the same settings and work done by the parent both count as substitutes. To use any substitute, the parent needs your explicit approval for the exact profile or execution method, model, reasoning effort, and task for this invocation. Silence, past approval, and retries grant no approval. Host permissions and higher-priority rules still apply.
+
+The planner sets the scope and checks. The light worker handles a narrow step and the executor handles implementation or analysis within scope. Only independent work with disjoint files can run concurrently. After two failed attempts on a step or an unexpected interface, scope, or design issue, the planner can revise the plan once and the worker gets one revised attempt. The reviewer independently checks every result, including lookups. A `FIX` verdict gets one bounded correction, a new check run, and a verdict from a fresh reviewer. Missing permissions or exhausted retries stop the task.
+
+The editor never makes model calls. Running Codex agents uses your existing plan and can consume additional quota.
 
 ## Storage and removal
 
@@ -56,7 +60,7 @@ dotnet run --no-build --project tests/Checks.csproj
 dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o bin
 ```
 
-The test program uses disposable homes under `.artifacts/`. It checks the model filter, ownership, rollback, removal and WPF interactions. It opens an off-screen test window. It never runs a paid model task. For unattended first installation only, run `Orchestrator.exe --install-defaults`. The command refuses to replace an existing installation.
+The test program uses disposable homes under `.artifacts/`. It checks the model filter, the generated routing rules in both modes, ownership, rollback, removal and WPF interactions. It opens an off-screen test window. It never runs a paid model task. For unattended first installation only, run `Orchestrator.exe --install-defaults`. The command refuses to replace an existing installation.
 
 ## Design references
 

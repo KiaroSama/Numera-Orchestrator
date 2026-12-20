@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -63,7 +64,7 @@ internal static class Program
         var skill = Path.Combine(root, "skills", "orchestrator", "SKILL.md");
         var policy = Path.Combine(root, "skills", "orchestrator", "agents", "openai.yaml");
         Verify(File.ReadAllText(policy).Contains("allow_implicit_invocation: false"), "Explicit activation");
-        Verify(File.ReadAllText(skill).Contains("two failed attempts") && File.ReadAllText(skill).Contains("BLOCKED"), "Recovery contract");
+        CheckSkillPolicy(File.ReadAllText(skill), defaults, "Manual");
         var custom = new Profile(true, defaults.Roles.Reverse().ToArray());
         custom.Roles[1] = custom.Roles[1] with { Effort = "medium" };
         var locked = Path.Combine(root, "agents", "orch_executor.toml");
@@ -85,6 +86,10 @@ internal static class Program
         }
         Verify(store.Read()?.Settings.Roles.SequenceEqual(custom.Roles) == true, "Choices round trip");
         Verify(File.ReadAllText(policy).Contains("allow_implicit_invocation: true"), "Auto mode");
+        var automaticSkill = File.ReadAllText(skill);
+        CheckSkillPolicy(automaticSkill, custom, "Automatic");
+        Verify(automaticSkill == Workflow.Render(custom with { Automatic = false })["skills/orchestrator/SKILL.md"],
+            "Activation modes share the same workflow for the same saved roles");
         Reject(() => store.Apply(defaults, catalog, receipt), "Stale editor blocked");
         var bad = Profile.Defaults(catalog);
         bad.Roles[0] = new Choice("bad\ninput", "high");
@@ -148,6 +153,59 @@ internal static class Program
             encoder.Save(file);
         }
         Console.WriteLine($"{passed} checks passed");
+    }
+
+    private static void CheckSkillPolicy(string skill, Profile settings, string mode)
+    {
+        for (int i = 0; i < Workflow.Keys.Length; i++)
+            Verify(skill.Contains($"{Workflow.Keys[i]} ({settings.Roles[i].Model}, {settings.Roles[i].Effort})"),
+                $"{mode} skill uses saved model and effort for {Workflow.Keys[i]}");
+
+        var prose = Regex.Replace(skill, @"\s+", " ");
+        string[] requiredClauses =
+        [
+            "all four named profiles on every explicit `$orchestrator` invocation, including simple tasks",
+            "same policy whenever the skill activates implicitly",
+            "Select each exact profile with `agent_type`", "`fork_turns` set to `none`", "Use `task_name` only as a label",
+            "saved model and reasoning effort without overrides",
+            "missing, unavailable, mismatched, denied, or unknown",
+            "Leave any unverified agent idle or close it when supported. Stop as BLOCKED",
+            "same-model built-in or generic agent and execution by the parent each count as a substitute",
+            "explicitly approve the exact substitute profile or execution method, exact model, reasoning effort, and assigned task",
+            "Approval applies only to this invocation", "Silence, previous permission and retries grant no approval",
+            "Higher-priority rules and host permissions still apply",
+            "For plan-only and read-only requests, keep all roles read-only",
+            "executor analyze feasibility or draft the requested result", "reviewer independently validate it",
+            "two failed attempts", "one replan and one revised attempt per step",
+            "For FIX, allow one bounded correction, rerun checks and spawn a fresh read-only `orch_review` for a new verdict"
+        ];
+        foreach (var clause in requiredClauses)
+            Verify(prose.Contains(clause, StringComparison.Ordinal), $"{mode} skill requires: {clause}");
+
+        string[] startupOrder =
+        [
+            "Before starting task work, check the current session's advertised agent types for `orchestrator`, `orch_light`, `orch_executor`, and `orch_review`",
+            "If verification requires a spawn, send a readiness-only initial message with no task details",
+            "wait for release without starting work, using tools, or editing files",
+            "Verify the actual selected profile, model and effort against the saved settings using trusted host evidence",
+            "Release each assignment, including read-only analysis, only after verification"
+        ];
+        var position = -1;
+        foreach (var step in startupOrder)
+        {
+            var next = prose.IndexOf(step, StringComparison.Ordinal);
+            Verify(next > position, $"{mode} skill startup order: {step}");
+            position = next;
+        }
+
+        string[] oldBypasses =
+        [
+            "Prefer each registered", "use a native worker with the exact listed model",
+            "answer directly and disclose the skipped roles", "Answer simple questions and trivial edits directly",
+            "ask orchestrator for analysis, return the plan and stop", "Pure lookups need source validation but no extra reviewer"
+        ];
+        foreach (var bypass in oldBypasses)
+            Verify(!prose.Contains(bypass, StringComparison.OrdinalIgnoreCase), $"{mode} skill rejects: {bypass}");
     }
 
     private static void CheckNativeWindow(Deployment store, Catalog catalog)
