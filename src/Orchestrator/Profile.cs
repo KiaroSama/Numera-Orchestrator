@@ -63,7 +63,7 @@ internal sealed record Profile(bool Automatic, Choice[] Roles)
             var item = catalog.Models.FirstOrDefault(x => x.Id == preferred) ?? catalog.Models.First();
             return new(item.Id, item.Levels.Contains(effort) ? effort : item.Levels.First());
         }
-        return new(false, [Pick("gpt-6.3-astra", "high"), Pick("gpt-6.2-sol", "medium"),
+        return new(false, [Pick("gpt-6.3-astra", "high"), Pick("gpt-6.2-sol", "high"),
             Pick("gpt-6-luna", "high"), Pick("gpt-6.3-astra", "high")]);
     }
 

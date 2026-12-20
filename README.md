@@ -19,11 +19,15 @@ For **planning only**, ask Codex to use the named `orchestrator` agent and retur
 | Role | Agent | Default model | Effort |
 | --- | --- | --- | --- |
 | Planner | `orchestrator` | GPT-6.3 Astra | High |
-| Executor | `orch_executor` | GPT-6.2 Sol | Medium |
+| Executor | `orch_executor` | GPT-6.2 Sol | High |
 | Light worker | `orch_light` | GPT-6 Luna | High |
 | Reviewer | `orch_review` | GPT-6.3 Astra | High |
 
 **Manual** requires explicit skill selection. **Automatic** lets Codex choose the skill for suitable tasks. The host controls selection and may decline to delegate. Changing these settings does not replace the open chat's model or add a model to the model picker.
+
+High is the default for each role. You can still change it per agent. The light worker handles small tasks like extracting a value from a document. Its name describes the scope of the assignment, independent of reasoning effort.
+
+Start a new chat after installing or changing the profiles. An older chat may lack the named agents. To require a particular agent, ask Codex to use that exact profile and stop if it is unavailable. To test all four, request all four by name and disallow fallback. Check the subagent threads for actual activity.
 
 ## What happens during a task
 

@@ -47,6 +47,7 @@ internal static class Program
         File.WriteAllText(modelFile, "{");
         Verify(!Catalog.Read(store).FromCache, "Malformed cache falls back");
         var defaults = Profile.Defaults(catalog);
+        Verify(defaults.Roles.Length == 4 && defaults.Roles.All(role => role.Effort == "high"), "All four roles default to High");
         Verify(store.Read() is null, "Unconfigured home");
         var outsider = Path.Combine(root, "config.toml");
         File.WriteAllText(outsider, "# preserve me\r\n");
@@ -64,6 +65,7 @@ internal static class Program
         Verify(File.ReadAllText(policy).Contains("allow_implicit_invocation: false"), "Explicit activation");
         Verify(File.ReadAllText(skill).Contains("two failed attempts") && File.ReadAllText(skill).Contains("BLOCKED"), "Recovery contract");
         var custom = new Profile(true, defaults.Roles.Reverse().ToArray());
+        custom.Roles[1] = custom.Roles[1] with { Effort = "medium" };
         var locked = Path.Combine(root, "agents", "orch_executor.toml");
         var plannerBefore = File.ReadAllText(existing);
         using (var handle = File.Open(locked, FileMode.Open, FileAccess.Read, FileShare.Read))
