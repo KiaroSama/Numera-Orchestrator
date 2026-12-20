@@ -206,6 +206,21 @@ internal static class Program
         ];
         foreach (var bypass in oldBypasses)
             Verify(!prose.Contains(bypass, StringComparison.OrdinalIgnoreCase), $"{mode} skill rejects: {bypass}");
+
+        var footerIndex = skill.IndexOf("## Required usage report", StringComparison.Ordinal);
+        Verify(footerIndex > skill.IndexOf("## Routing", StringComparison.Ordinal),
+            $"{mode} includes the closing report after routing");
+        var footer = Regex.Replace(skill[footerIndex..], @"\s+", " ");
+        foreach (var rule in new[]
+        {
+            "every final answer, including BLOCKED, failure, refusal and permission requests",
+            "before waiting for a tool-based approval", "Orchestrator: YES | 4/4",
+            "Orchestrator: PARTIAL | n/4", "Orchestrator: NO | 0/4",
+            "distinct verified named profiles that actually performed assigned work",
+            "Readiness, attempted spawns, substitute agents and retries do not increase the count",
+            "Never present a missing or unverified profile as used"
+        })
+            Verify(footer.Contains(rule, StringComparison.Ordinal), $"{mode} usage report: {rule}");
     }
 
     private static void CheckNativeWindow(Deployment store, Catalog catalog)

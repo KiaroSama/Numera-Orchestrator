@@ -111,6 +111,9 @@ internal static class Workflow
             the exact substitute profile or execution method, exact model, reasoning effort, and assigned task
             before using a substitute. Approval applies only to this invocation. Silence, previous permission
             and retries grant no approval. Higher-priority rules and host permissions still apply.
+            If blocked, report the missing role and ask a direct permission question in the chat.
+            Wait for the user's reply without completing the delegated task or giving its answer.
+            Include the required usage report below even when you stop before the first assignment.
 
             ## Routing
             1. Give `orchestrator` the goal, root, constraints, evidence, excluded paths and completion
@@ -136,6 +139,18 @@ internal static class Workflow
             5. Deliver one concise answer in the user's language. Identify the agents actually
                used, changes, checks and gaps. Distinguish requested models from verified ones.
                Close finished workers when supported. Do not change settings or publish.
+
+            ## Required usage report
+            Only when this skill is active, end every final answer, including BLOCKED, failure, refusal and permission requests,
+            with one usage line. Send the same status before waiting for a tool-based approval.
+            Count only distinct verified named profiles that actually performed assigned work during this invocation.
+            Readiness, attempted spawns, substitute agents and retries do not increase the count.
+            Never present a missing or unverified profile as used. List any verified roles and any approved substitutes
+            separately in the answer. Usage describes participation, not whether the task succeeded.
+
+            - All four worked: `Orchestrator: YES | 4/4`
+            - One to three worked: `Orchestrator: PARTIAL | n/4` (replace n with the count)
+            - No verified role worked, including when preflight stops the run: `Orchestrator: NO | 0/4`
 
             """;
         return files;

@@ -39,6 +39,12 @@ The planner sets the scope and checks. The light worker handles a narrow step an
 
 The editor never makes model calls. Running Codex agents uses your existing plan and can consume additional quota.
 
+## Reading the usage report
+
+When the skill runs, the last line reports how many distinct named profiles actually performed verified work. For example, `Orchestrator: YES | 4/4` means all four participated, `Orchestrator: PARTIAL | 2/4` means two did, and `Orchestrator: NO | 0/4` means none did. A blocked request includes this report and waits for your decision. Starting an idle agent, retrying a role, or approving a substitute does not add to the count. Check the task result separately.
+
+The report is a skill instruction. It does not modify global Codex instructions. A chat that never loads the skill has no reporting requirement from this project.
+
 ## Storage and removal
 
 The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. It reads visible choices from `models_cache.json` and labels its fallback list if the cache is missing. The model menu filters reasoning levels. Session modes such as Persistent are excluded. Restart the editor to reread an updated catalog.
