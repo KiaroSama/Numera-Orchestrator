@@ -13,8 +13,9 @@ public partial class MainWindow : Window
 {
     private readonly Catalog catalog;
     private readonly Deployment store;
-    private readonly ComboBox[] models = new ComboBox[4];
-    private readonly ComboBox[] efforts = new ComboBox[4];
+    private readonly List<ComboBox> models = [];
+    private readonly List<ComboBox> efforts = [];
+    private readonly List<FrameworkElement> extraRows = [];
     private Receipt? installed;
     private bool loading = true;
     private bool dirty;
@@ -45,10 +46,23 @@ public partial class MainWindow : Window
         this.store = store;
         this.catalog = catalog;
         InitializeComponent();
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
+        ExecutorPage.IsChecked = true;
+        PoolCount.ItemsSource = Enumerable.Range(1, Profile.Limit);
         Scope.ToolTip = System.IO.Path.Combine(store.Home, "agents");
         CatalogText.Text = catalog.FromCache ? $"{catalog.Models.Length} models from Codex" : "Built-in list · check availability";
-        var header = Row(38);
-        string[] columns = ["Role", "Model", "Reasoning effort"];
+        AddHeader(Rows, "Role");
+        AddHeader(ExecutorRows, "Profile");
+        for (int i = 0; i < 4; i++) MakeRole(i);
+        installed = store.Read();
+        ShowProfile(installed?.Settings ?? Profile.Defaults(catalog));
+        Closing += AskBeforeClosing;
+    }
+
+    private void AddHeader(StackPanel container, string first)
+    {
+        var header = Row(container, 38);
+        string[] columns = [first, "Model", "Reasoning effort"];
         for (var i = 0; i < columns.Length; i++)
             Place(header, i, new TextBlock
             {
@@ -58,19 +72,15 @@ public partial class MainWindow : Window
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
             });
-        for (int i = 0; i < 4; i++) MakeRole(i);
-        installed = store.Read();
-        ShowProfile(installed?.Settings ?? Profile.Defaults(catalog));
-        Closing += AskBeforeClosing;
     }
 
-    private Grid Row(double height)
+    private Grid Row(StackPanel container, double height)
     {
         var grid = new Grid { Height = height };
         foreach (var weight in new[] { 39, 35, 26 })
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(weight, GridUnitType.Star) });
-        if (Rows.Children.Count > 0) Rows.Children.Add(new Border { Height = 1, Background = Tone("Line") });
-        Rows.Children.Add(grid);
+        if (container.Children.Count > 0) container.Children.Add(new Border { Height = 1, Background = Tone("Line") });
+        container.Children.Add(grid);
         return grid;
     }
 
@@ -84,30 +94,36 @@ public partial class MainWindow : Window
     private static ComboBox Picker(int i, string caption)
     {
         var picker = new ComboBox { Tag = $"Select {caption}", ToolTip = $"Select {caption}" };
-        AutomationProperties.SetAutomationId(picker, $"{Workflow.Keys[i]}_{caption.Replace(' ', '_')}");
-        AutomationProperties.SetName(picker, $"{Workflow.Names[i]} {caption}");
+        AutomationProperties.SetAutomationId(picker, $"{Workflow.Key(i)}_{caption.Replace(' ', '_')}");
+        AutomationProperties.SetName(picker, $"{Workflow.Name(i)} {caption}");
         return picker;
     }
 
     private void MakeRole(int i)
     {
-        var row = Row(66);
-        var name = new DockPanel { VerticalAlignment = VerticalAlignment.Center, ToolTip = Workflow.Descriptions[i] };
+        int family = i < 4 ? i : 1;
+        var row = Row(family == 1 ? ExecutorRows : Rows, family == 1 ? 55 : 66);
+        if (i >= 4)
+        {
+            extraRows.Add((FrameworkElement)ExecutorRows.Children[ExecutorRows.Children.Count - 2]);
+            extraRows.Add(row);
+        }
+        var name = new DockPanel { VerticalAlignment = VerticalAlignment.Center, ToolTip = Workflow.Descriptions[family] };
         var symbol = new Path
         {
-            Data = Geometry.Parse(Icons[i]),
+            Data = Geometry.Parse(Icons[family]),
             StrokeThickness = 1.75,
-            Stroke = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Colors[i])),
+            Stroke = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Colors[family])),
             StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round
         };
         name.Children.Add(new Border { Child = symbol, Width = 24, Height = 24, Margin = new Thickness(0, 0, 13, 0) });
         var copy = new StackPanel();
-        copy.Children.Add(new TextBlock { Text = Workflow.Names[i], FontWeight = FontWeights.SemiBold, FontSize = 15 });
+        copy.Children.Add(new TextBlock { Text = Workflow.Name(i), FontWeight = FontWeights.SemiBold, FontSize = 14 });
         copy.Children.Add(new TextBlock
         {
-            Text = Summaries[i],
+            Text = family == 1 ? Workflow.Key(i) : Summaries[i],
             FontSize = 12,
             Foreground = Tone("Soft"),
             Margin = new Thickness(0, 2, 0, 0),
@@ -115,8 +131,8 @@ public partial class MainWindow : Window
         });
         name.Children.Add(copy);
         Place(row, 0, name);
-        models[i] = Picker(i, "model");
-        efforts[i] = Picker(i, "effort");
+        models.Add(Picker(i, "model"));
+        efforts.Add(Picker(i, "effort"));
         models[i].ItemsSource = catalog.Models;
         models[i].SelectionChanged += (_, _) =>
         {
@@ -142,13 +158,50 @@ public partial class MainWindow : Window
         loading = true;
         Manual.IsChecked = !profile.Automatic;
         Automatic.IsChecked = profile.Automatic;
-        for (int i = 0; i < models.Length; i++)
+        FixedCount.IsChecked = !profile.AutoSize;
+        AutoCount.IsChecked = profile.AutoSize;
+        PoolCount.SelectedItem = profile.ExecutorCount;
+        ResizeRows(profile.ExecutorCount, profile.MaxConcurrent);
+        for (int i = 0; i < models.Count; i++)
         {
-            var choice = profile.Roles[i];
+            var choice = i < profile.Roles.Length ? profile.Roles[i] : profile.Roles[1];
             models[i].SelectedItem = catalog.Models.FirstOrDefault(m => m.Id == choice.Model);
             SetEfforts(i, string.IsNullOrWhiteSpace(choice.Effort) ? null : Label(choice.Effort));
         }
         loading = false;
+        Changed();
+    }
+
+    private void PageChanged(object sender, RoutedEventArgs e)
+    {
+        PoolPanel.Visibility = ExecutorPage.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        OtherPanel.Visibility = ExecutorPage.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ResizeRows(int count, int cap)
+    {
+        while (models.Count < count + 3)
+        {
+            int i = models.Count;
+            MakeRole(i);
+            models[i].SelectedItem = models[1].SelectedItem;
+            SetEfforts(i, efforts[1].SelectedItem as string);
+        }
+        for (int i = 0; i < extraRows.Count; i++)
+            extraRows[i].Visibility = i / 2 < count - 1 ? Visibility.Visible : Visibility.Collapsed;
+        ParallelCount.ItemsSource = Enumerable.Range(1, count);
+        ParallelCount.SelectedItem = Math.Clamp(cap, 1, count);
+    }
+
+    private void PoolChanged(object sender, RoutedEventArgs e)
+    {
+        if (loading || PoolCount.SelectedItem is not int count) return;
+        if (sender == PoolCount)
+        {
+            loading = true;
+            ResizeRows(count, ParallelCount.SelectedItem as int? ?? 1);
+            loading = false;
+        }
         Changed();
     }
 
@@ -161,32 +214,44 @@ public partial class MainWindow : Window
         Changed();
     }
 
-    private bool Complete => models.Concat(efforts).All(box => box.SelectedIndex >= 0);
+    private int Count => PoolCount.SelectedIndex + 1;
+    private int Cap => ParallelCount.SelectedIndex + 1;
+    private int Missing => Enumerable.Range(0, Count + 3).FirstOrDefault(
+        i => models[i].SelectedIndex < 0 || efforts[i].SelectedIndex < 0, -1);
+    private bool Complete => Count > 0 && Cap > 0 && Cap <= Count && Missing < 0;
 
     private Profile Selection()
     {
         if (!Complete) throw new InvalidOperationException("Complete all model and effort choices.");
-        return new Profile(Automatic.IsChecked == true, models.Select((box, i) =>
+        return new Profile(Automatic.IsChecked == true, models.Take(Count + 3).Select((box, i) =>
         {
             var model = (Model)box.SelectedItem;
             return new Choice(model.Id, model.Levels[efforts[i].SelectedIndex]);
-        }).ToArray());
+        }).ToArray(), AutoCount.IsChecked == true, Cap);
     }
 
     private void Changed()
     {
         if (loading) return;
-        dirty = !Complete || installed is not null && (installed.Settings.Automatic != Automatic.IsChecked
-            || !installed.Settings.Roles.SequenceEqual(Selection().Roles));
+        var auto = AutoCount.IsChecked == true;
+        Scope.Text = "Codex Desktop   /   All projects   /   " +
+            (Automatic.IsChecked == true ? "Automatic activation" : "Manual activation");
+        CountLabel.Text = auto ? "Maximum executors" : "Number of executors";
+        var size = auto ? $"Codex selects 1–{Count} by task size." : $"Use exactly {Count} executor{(Count == 1 ? "" : "s")}.";
+        if (auto && Count == 1) size = "Auto is limited to one executor.";
+        PoolHelp.Text = $"{size} " + (Cap == 1 ? "Run one at a time." :
+            $"Run up to {Cap} at once for independent work.") + " Codex limits still apply.";
+        dirty = !Complete || !Selection().SameAs(installed?.Settings ?? Profile.Defaults(catalog));
         StateText.Text = installed is null ? "Not installed" : dirty ? "Unsaved changes" : "Installed";
         Lamp.Fill = Tone(dirty || installed is null ? "Soft" : "Accent");
         Remove.Visibility = installed is null ? Visibility.Collapsed : Visibility.Visible;
         Copy.IsEnabled = installed is not null;
         Save.Content = installed == null ? "Install agents" : "Apply changes";
         Save.IsEnabled = Complete && (installed is null || dirty);
-        Notice.Text = !Complete ? "Choose a supported model and effort for every role."
-            : installed == null ? "Installs four personal agents and the Orchestrator skill."
-            : dirty ? "Changes apply to new chats after saving." : "Your chat model stays selected in Codex.";
+        Notice.Text = !Complete ? (Missing >= 0 ? $"Choose a model and effort for {Workflow.Name(Missing)}." : "Select a parallel limit.")
+            : installed == null ? $"Installs {Count + 3} personal agents and the Orchestrator skill."
+            : Count < installed.Settings.ExecutorCount ? $"Saving retires {installed.Settings.ExecutorCount - Count} executor profile(s)."
+            : dirty ? "Changes apply to new chats after saving." : "Use $orchestrator in a new Codex chat.";
     }
 
     private void ResetClicked(object sender, RoutedEventArgs e) => ShowProfile(Profile.Defaults(catalog));
@@ -204,14 +269,14 @@ public partial class MainWindow : Window
     private void ApplyClicked(object sender, RoutedEventArgs e) => Operate(() =>
     {
         installed = store.Apply(Selection(), catalog, installed);
-        Log.Event("INFO", "Deployment", "verified roles=4");
+        Log.Event("INFO", "Deployment", $"verified executors={Count} maxParallel={Cap}");
         Changed();
         Notice.Text = "Saved. Start a new Codex chat to use these settings.";
     });
 
     private void RemoveClicked(object sender, RoutedEventArgs e) => Operate(() =>
     {
-        if (installed == null || MessageBox.Show(this, "Remove the four Orchestrator agents, their settings and the skill from all projects?",
+        if (installed == null || MessageBox.Show(this, $"Remove all {installed.Settings.Roles.Length} Orchestrator agents, their settings and the skill from all projects?",
             "Uninstall Orchestrator", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         store.Remove(installed);
         installed = null;

@@ -10,7 +10,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Orchestrator;
 
-internal static class Program
+internal static partial class Program
 {
     private static int passed;
     private static void Verify(bool value, string label)
@@ -48,6 +48,7 @@ internal static class Program
         File.WriteAllText(modelFile, "{");
         Verify(!Catalog.Read(store).FromCache, "Malformed cache falls back");
         var defaults = Profile.Defaults(catalog);
+        CheckPool(root, defaults, catalog);
         Verify(defaults.Roles.Length == 4 && defaults.Roles.All(role => role.Effort == "high"), "All four roles default to High");
         Verify(store.Read() is null, "Unconfigured home");
         var outsider = Path.Combine(root, "config.toml");
@@ -111,9 +112,10 @@ internal static class Program
         var cache = Path.GetFullPath(".artifacts/Published home/models_cache.json");
         if (File.Exists(cache)) File.Copy(cache, Path.Combine(uiFolder, "models_cache.json"));
         var visibleModels = Catalog.Read(uiStore);
-        uiStore.Apply(Profile.Defaults(visibleModels), visibleModels, null);
+        uiStore.Apply(Profile.Defaults(visibleModels).Resize(6, true, 3), visibleModels, null);
         CheckNativeWindow(uiStore, visibleModels);
         var window = new MainWindow(store, catalog);
+        window.OtherPage.IsChecked = true;
         var picker = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[1];
         var effort = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[2];
         Verify(window.Manual.IsChecked == true && window.Save.IsEnabled, "Initial state");
@@ -127,6 +129,7 @@ internal static class Program
         Verify(window.Save.IsEnabled, "Activation change enables apply");
         window.Manual.IsChecked = true;
         Verify(!window.Save.IsEnabled, "Reverting changes clears dirty state");
+        CheckPoolEditor(window, store);
         var content = (System.Windows.Controls.Grid)window.Content;
         window.Content = null;
         content.Background = window.Background;
@@ -235,9 +238,10 @@ internal static class Program
         };
         view.Show();
         view.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-        var boxes = view.Rows.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<ComboBox>()).ToArray();
-        Verify(boxes.Length == 8 && boxes.All(p => p.Focusable && p.IsTabStop &&
-            !string.IsNullOrEmpty(new ComboBoxAutomationPeer(p).GetName())), "Eight keyboard-accessible named selectors");
+        var boxes = Boxes(view.ExecutorRows).Concat(Boxes(view.Rows)).ToArray();
+        Verify(boxes.Length == 18 && boxes.All(p => p.Focusable && p.IsTabStop &&
+            !string.IsNullOrEmpty(new ComboBoxAutomationPeer(p).GetName())), "All role selectors are labeled and focusable");
+        Verify(boxes.Select(System.Windows.Automation.AutomationProperties.GetAutomationId).Distinct().Count() == 18, "Unique automation IDs");
         var picker = boxes[0];
         var toggle = Find<ToggleButton>(picker);
         Verify(toggle.IsHitTestVisible && toggle.ActualWidth > 100, "Pointer target fills picker");

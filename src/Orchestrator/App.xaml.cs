@@ -26,7 +26,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        Log.Event("INFO", "App", "start version=1.0.0");
+        Log.Event("INFO", "App", $"start version={typeof(App).Assembly.GetName().Version}");
         try
         {
             var store = Deployment.Personal();

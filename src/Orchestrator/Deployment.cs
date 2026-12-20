@@ -10,7 +10,7 @@ internal sealed record Receipt(int Version, Profile Settings, Dictionary<string,
 internal sealed class Deployment
 {
     private const string State = "skills/orchestrator/installation.json";
-    private static readonly string[] Files = Workflow.Render(Profile.Defaults(Catalog.Fallback())).Keys.ToArray();
+    private static readonly HashSet<string> Allowed = Workflow.Files(Profile.Limit).ToHashSet(StringComparer.Ordinal);
     public string Home { get; }
 
     public static Deployment Personal()
@@ -31,7 +31,7 @@ internal sealed class Deployment
 
     private string Target(string relative)
     {
-        if (relative != State && !Files.Contains(relative))
+        if (relative != State && !Allowed.Contains(relative))
             throw new InvalidOperationException("Unrecognized installation path.");
         var current = Home;
         foreach (var part in relative.Split('/'))
@@ -55,9 +55,10 @@ internal sealed class Deployment
         var state = Target(State);
         if (!File.Exists(state)) return null;
         var saved = JsonSerializer.Deserialize<Receipt>(File.ReadAllBytes(state));
-        if (saved is not { Version: 1, Settings.Roles.Length: 4, Hashes: not null }
-            || saved.Revision == Guid.Empty || saved.Hashes.Count != Files.Length
-            || !Files.All(saved.Hashes.ContainsKey) || saved.Settings.Roles.Any(role => role is null))
+        if (saved is not { Version: 1 or 2, Settings: not null, Hashes: not null }
+            || !saved.Settings.ValidShape() || saved.Revision == Guid.Empty
+            || (saved.Version == 1 && saved.Settings.ExecutorCount != 1)
+            || !Workflow.Files(saved.Settings.ExecutorCount).ToHashSet(StringComparer.Ordinal).SetEquals(saved.Hashes.Keys))
             throw new InvalidOperationException("Installation record is incomplete. Restore the original installation.json.");
         return saved;
     }
@@ -66,7 +67,7 @@ internal sealed class Deployment
     {
         profile.Validate(catalog);
         var rendered = Workflow.Render(profile).ToDictionary(p => p.Key, p => Encoding.UTF8.GetBytes(p.Value));
-        var next = new Receipt(1, profile, rendered.ToDictionary(p => p.Key, p => Hash(p.Value)), Guid.NewGuid());
+        var next = new Receipt(2, profile, rendered.ToDictionary(p => p.Key, p => Hash(p.Value)), Guid.NewGuid());
         rendered[State] = JsonSerializer.SerializeToUtf8Bytes(next, new JsonSerializerOptions { WriteIndented = true });
         Commit(rendered, expected);
         return next;
@@ -87,20 +88,23 @@ internal sealed class Deployment
             if (saved?.Revision != expected?.Revision)
                 throw new InvalidOperationException("Settings changed in another window. Reopen Orchestrator.");
             var old = new Dictionary<string, byte[]?>();
-            foreach (var name in Files.Append(State))
+            var previous = saved == null ? Array.Empty<string>() : Workflow.Files(saved.Settings.ExecutorCount);
+            var paths = previous.Union(next.Keys, StringComparer.Ordinal).Where(k => k != State).Append(State).ToArray();
+            foreach (var name in paths)
             {
                 var path = Target(name);
                 var data = File.Exists(path) ? File.ReadAllBytes(path) : null;
-                if (Directory.Exists(path) || (saved is null && data is not null))
+                var owned = saved != null && (name == State || saved.Hashes.ContainsKey(name));
+                if (Directory.Exists(path) || (!owned && data is not null))
                     throw new InvalidOperationException($"Existing file or directory protected: {name}");
-                if (saved != null && (data is null || (name != State && Hash(data) != saved.Hashes[name])))
+                if (owned && saved != null && (data is null || (name != State && Hash(data) != saved.Hashes[name])))
                     throw new InvalidOperationException($"Local changes protected. Restore or back up {name} before retrying.");
                 old[name] = data;
             }
             var written = new Stack<string>();
             try
             {
-                foreach (var name in Files.Append(State))
+                foreach (var name in paths)
                 {
                     var path = Target(name);
                     var data = next.GetValueOrDefault(name);

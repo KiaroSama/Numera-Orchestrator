@@ -54,8 +54,34 @@ internal sealed record Catalog(Model[] Models, bool FromCache)
     }
 }
 
-internal sealed record Profile(bool Automatic, Choice[] Roles)
+internal sealed record Profile(bool Automatic, Choice[] Roles, bool AutoSize = false, int MaxConcurrent = 1)
 {
+    public const int Limit = 16;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ExecutorCount => Roles.Length - 3;
+
+    // Preserve v1 positions (planner, first executor, light worker, reviewer).
+    public static int Slot(int number) => number == 1 ? 1 : number + 2;
+
+    public Profile Resize(int count, bool autoSize, int cap)
+    {
+        if (count < 1 || count > Limit || cap < 1 || cap > count)
+            throw new InvalidOperationException("Check the executor count and parallel limit.");
+        var roles = Roles.Take(count + 3).ToList();
+        while (roles.Count < count + 3) roles.Add(Roles[1]);
+        return new(Automatic, roles.ToArray(), autoSize, cap);
+    }
+
+    public int[] Plan(int packages) => Enumerable.Range(1,
+        AutoSize ? Math.Clamp(packages, 1, ExecutorCount) : ExecutorCount).Select(Slot).ToArray();
+
+    public bool SameAs(Profile other) => Automatic == other.Automatic && AutoSize == other.AutoSize
+        && MaxConcurrent == other.MaxConcurrent && Roles.SequenceEqual(other.Roles);
+
+    public bool ValidShape() => Roles is { Length: >= 4 and <= Limit + 3 }
+        && MaxConcurrent >= 1 && MaxConcurrent <= ExecutorCount
+        && Roles.All(role => role is { Model.Length: > 0, Effort.Length: > 0 });
+
     public static Profile Defaults(Catalog catalog)
     {
         Choice Pick(string preferred, string effort)
@@ -69,12 +95,12 @@ internal sealed record Profile(bool Automatic, Choice[] Roles)
 
     public void Validate(Catalog catalog)
     {
-        if (Roles is not { Length: 4 }) throw new InvalidOperationException("Expected four roles.");
+        if (!ValidShape()) throw new InvalidOperationException("Check executor count, parallel limit and assignments.");
         for (var i = 0; i < Roles.Length; i++)
         {
             var role = Roles[i];
             if (role is null || !catalog.Models.Any(m => m.Id == role.Model && m.Levels.Contains(role.Effort)))
-                throw new InvalidOperationException($"Select a supported model and effort for {Workflow.Names[i]}.");
+                throw new InvalidOperationException($"Select a supported model and effort for {Workflow.Name(i)}.");
         }
     }
 }

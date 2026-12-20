@@ -1,14 +1,14 @@
 # Orchestrator
 
-Choose a model and reasoning effort for four personal Codex agents from a native Windows editor. The editor writes the profiles once. Codex Desktop runs the workflow, so the editor can stay closed.
+Choose a model and reasoning effort for each personal Codex agent from a native Windows editor. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
 
-![Orchestrator on Windows showing the four agent assignments](docs/Orchestrator.png)
+![Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Orchestrator.png)
 
 ## Use in Codex Desktop
 
 Open **bin/Orchestrator.exe** on Windows x64 with the .NET 8 Desktop Runtime. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
 
-Open a **new chat**. Select **Orchestrator** in the skills picker or use the editor's **Copy prompt** button. For example:
+Open a **new chat**. Select **Orchestrator** in the skills picker or use the editor's **Copy prompt** button.
 
 ```text
 Use $orchestrator and its named agents to add a CSV export, test quoting and review the result.
@@ -19,11 +19,22 @@ For **planning only**, ask `$orchestrator` for a plan without edits. The planner
 | Role | Agent | Default model | Effort |
 | --- | --- | --- | --- |
 | Planner | `orchestrator` | GPT-6.3 Astra | High |
-| Executor | `orch_executor` | GPT-6.2 Sol | High |
+| Executor 1 | `orch_executor` | GPT-6.2 Sol | High |
+| More executors | `orch_executor_2` through `orch_executor_16` | Copy the first executor when added | Editable |
 | Light worker | `orch_light` | GPT-6 Luna | High |
 | Reviewer | `orch_review` | GPT-6.3 Astra | High |
 
-**Manual** requires explicit skill selection. **Automatic** also lets Codex choose the skill for suitable tasks. Once active, the skill requires all four named profiles in both modes, including for simple tasks. The host controls selection and may decline to delegate. Changing these settings does not replace the open chat's model or add a model to the model picker.
+## Executor settings
+
+On **Executors**, select **Manual** or **Auto** and configure 1–16 slots. Choose the model and reasoning effort independently in each row. If the new model cannot use the selected effort, choose a compatible effort before saving.
+
+- **Manual** asks for the exact count. If the task cannot support that many useful assignments, the skill asks before reducing the number.
+- **Auto** uses the first N slots in order. N is the number of meaningful execution packages identified by the planner, bounded by 1 and **Maximum executors**. A tightly coupled change stays together.
+- **Max parallel** limits how many executors work at once. With Auto set to 6 and a limit of 3, a single package needs one executor. Four independent packages can run in groups of three and one. Dependencies and shared files force serial work.
+
+Select **Apply changes**. Decreasing the count retires only managed numbered profiles. A locally modified file prevents the update. The editor leaves existing Codex concurrency settings alone. The [host thread limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) can further restrict parallelism. Scheduling is a workflow instruction, not an operating-system resource limit.
+
+**Other roles & activation** configures the planner, light worker and reviewer. Here **Manual** requires explicit skill selection and **Automatic** lets Codex choose the skill. This switch is independent of executor sizing. All four base roles remain mandatory. No model is added to the Codex picker.
 
 High is the default for each role. You can still change it per agent. The light worker handles small tasks like extracting a value from a document. Its name describes the scope of the assignment, independent of reasoning effort.
 
@@ -41,7 +52,13 @@ The editor never makes model calls. Running Codex agents uses your existing plan
 
 ## Reading the usage report
 
-When the skill runs, the last line reports how many distinct named profiles actually performed verified work. For example, `Orchestrator: YES | 4/4` means all four participated, `Orchestrator: PARTIAL | 2/4` means two did, and `Orchestrator: NO | 0/4` means none did. A blocked request includes this report and waits for your decision. Starting an idle agent, retrying a role, or approving a substitute does not add to the count. Check the task result separately.
+The report distinguishes the four role families from individual executors. For example:
+
+```text
+Orchestrator: YES | 4/4 | Executors: 4/4 | peak: 2/3
+```
+
+The first fraction counts complete role families. The second counts distinct executors that worked versus those selected for this task. Here, two assignments overlapped under a limit of three. The host measures each interval from dispatch to completion. Open threads and readiness checks alone cannot establish overlap. If timing is incomplete, the report shows `peak: unknown/3`. Idle agents, retries and substitutes do not add to the participation count. A blocked request reports partial or zero participation and waits for your decision.
 
 The report is a skill instruction. It does not modify global Codex instructions. A chat that never loads the skill has no reporting requirement from this project.
 
@@ -49,9 +66,9 @@ The report is a skill instruction. It does not modify global Codex instructions.
 
 The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. It reads visible choices from `models_cache.json` and labels its fallback list if the cache is missing. The model menu filters reasoning levels. Session modes such as Persistent are excluded. Restart the editor to reread an updated catalog.
 
-- `agents/orchestrator.toml`, `agents/orch_executor.toml`, `agents/orch_light.toml`, `agents/orch_review.toml` contain role settings.
+- `agents/orchestrator.toml`, `agents/orch_executor.toml`, `agents/orch_light.toml`, `agents/orch_review.toml` and the configured numbered executor files contain role settings.
 - `skills/orchestrator/SKILL.md` and `skills/orchestrator/agents/openai.yaml` contain the workflow and invocation policy.
-- `skills/orchestrator/installation.json` stores your choices, revision and file hashes.
+- `skills/orchestrator/installation.json` stores your choices, sizing mode, parallel limit, revision and file hashes. Version 1 settings open as one manual executor. Applying changes upgrades the record to version 2.
 - The editor writes operational logs beside the executable in `logs/`. It does not log prompts, credentials or project contents.
 
 **Reset to defaults** changes the form. Save to apply. **Uninstall** removes only the managed files after confirmation. Changes to existing sessions may require opening a new chat or reopening Desktop. Project or administrator policy can restrict access. The installer leaves existing Codex instructions, providers, hooks and other agents alone. It stops on conflicting files, edits or linked destination paths. Back up manual changes before restoring files. Individual writes are atomic, with rollback on errors. A sudden power loss can still interrupt a multi-file update.

@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>Orchestrator</AssemblyName>
     <Product>Orchestrator</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Description>Personal Codex agent settings for Windows</Description>
     <ApplicationIcon>Orchestrator.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
