@@ -1,0 +1,201 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Orchestrator;
+
+internal static class Program
+{
+    private static int passed;
+    private static void Verify(bool value, string label)
+    {
+        if (!value) throw new InvalidOperationException(label);
+        Console.WriteLine($"PASS  {label}");
+        passed++;
+    }
+
+    private static void Reject(Action action, string label)
+    {
+        try { action(); }
+        catch (InvalidOperationException) { Verify(true, label); return; }
+        throw new InvalidOperationException($"Unexpected success: {label}");
+    }
+
+    [STAThread]
+    private static void Main()
+    {
+        var root = Path.GetFullPath(".artifacts/QA folder " + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var store = new Deployment(root);
+        var catalog = Catalog.Fallback();
+        var modelFile = Path.Combine(root, "models_cache.json");
+        File.WriteAllText(modelFile, """
+        {"models":[
+          {"slug":"gpt-6.3-astra","visibility":"list","supported_reasoning_levels":[{"effort":"high"},{"effort":"persistent"}]},
+          {"slug":"hidden","visibility":"hide","supported_reasoning_levels":[{"effort":"medium"}]},
+          {"slug":"bad input","visibility":"list","supported_reasoning_levels":[{"effort":"high"}]}
+        ]}
+        """);
+        var detected = Catalog.Read(store);
+        Verify(detected.FromCache && detected.Models.Length == 1, "Filter hidden and malformed entries");
+        Verify(detected.Models[0].Levels.SequenceEqual(new[] { "high" }), "Exclude session modes");
+        File.WriteAllText(modelFile, "{");
+        Verify(!Catalog.Read(store).FromCache, "Malformed cache falls back");
+        var defaults = Profile.Defaults(catalog);
+        Verify(store.Read() is null, "Unconfigured home");
+        var outsider = Path.Combine(root, "config.toml");
+        File.WriteAllText(outsider, "# preserve me\r\n");
+        var existing = Path.Combine(root, "agents", "orchestrator.toml");
+        Directory.CreateDirectory(Path.GetDirectoryName(existing) ?? root);
+        File.WriteAllText(existing, "personal");
+        Reject(() => store.Apply(defaults, catalog, null), "Unowned files block deployment");
+        Verify(File.ReadAllText(existing) == "personal", "Conflict is non-destructive");
+        File.Delete(existing);
+        var receipt = store.Apply(defaults, catalog, null);
+        Verify(File.ReadAllText(existing).Contains("name = \"orchestrator\""), "Planner registered by name");
+        Verify(Directory.GetFiles(Path.Combine(root, "agents"), "*.toml").Length == 4, "Four roles");
+        var skill = Path.Combine(root, "skills", "orchestrator", "SKILL.md");
+        var policy = Path.Combine(root, "skills", "orchestrator", "agents", "openai.yaml");
+        Verify(File.ReadAllText(policy).Contains("allow_implicit_invocation: false"), "Explicit activation");
+        Verify(File.ReadAllText(skill).Contains("two failed attempts") && File.ReadAllText(skill).Contains("BLOCKED"), "Recovery contract");
+        var custom = new Profile(true, defaults.Roles.Reverse().ToArray());
+        var locked = Path.Combine(root, "agents", "orch_executor.toml");
+        var plannerBefore = File.ReadAllText(existing);
+        using (var handle = File.Open(locked, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            bool interrupted = false;
+            try { store.Apply(custom, catalog, receipt); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { interrupted = true; }
+            Verify(interrupted && File.ReadAllText(existing) == plannerBefore && store.Read()?.Revision == receipt.Revision,
+                "Locked worker rolls planner back");
+        }
+        var current = store.Apply(custom, catalog, receipt);
+        for (int i = 0; i < 4; i++)
+        {
+            var text = File.ReadAllText(Path.Combine(root, "agents", Workflow.Keys[i] + ".toml"));
+            Verify(text.Contains($"model = \"{custom.Roles[i].Model}\"") &&
+                   text.Contains($"model_reasoning_effort = \"{custom.Roles[i].Effort}\""), "Pinned " + Workflow.Keys[i]);
+        }
+        Verify(store.Read()?.Settings.Roles.SequenceEqual(custom.Roles) == true, "Choices round trip");
+        Verify(File.ReadAllText(policy).Contains("allow_implicit_invocation: true"), "Auto mode");
+        Reject(() => store.Apply(defaults, catalog, receipt), "Stale editor blocked");
+        var bad = Profile.Defaults(catalog);
+        bad.Roles[0] = new Choice("bad\ninput", "high");
+        Reject(() => store.Apply(bad, catalog, current), "Invalid model blocked");
+        bad.Roles[0] = new Choice("gpt-6-luna", "ultra");
+        Reject(() => store.Apply(bad, catalog, current), "Unsupported effort blocked");
+        var before = File.ReadAllBytes(existing);
+        File.AppendAllText(existing, "# edited");
+        Reject(() => store.Remove(current), "Removal protects local edits");
+        File.WriteAllBytes(existing, before);
+        store.Remove(current);
+        Verify(!File.Exists(existing) && !File.Exists(skill) && store.Read() is null, "Removal");
+        Verify(File.ReadAllText(outsider) == "# preserve me\r\n", "Unrelated settings unchanged");
+        var app = new App();
+        app.InitializeComponent();
+        var uiFolder = Path.Combine(root, "offscreen");
+        Directory.CreateDirectory(uiFolder);
+        var uiStore = new Deployment(uiFolder);
+        var cache = Path.GetFullPath(".artifacts/Published home/models_cache.json");
+        if (File.Exists(cache)) File.Copy(cache, Path.Combine(uiFolder, "models_cache.json"));
+        var visibleModels = Catalog.Read(uiStore);
+        uiStore.Apply(Profile.Defaults(visibleModels), visibleModels, null);
+        CheckNativeWindow(uiStore, visibleModels);
+        var window = new MainWindow(store, catalog);
+        var picker = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[1];
+        var effort = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[2];
+        Verify(window.Manual.IsChecked == true && window.Save.IsEnabled, "Initial state");
+        effort.SelectedItem = "Ultra";
+        picker.SelectedItem = catalog.Models.First(m => m.Id == "gpt-6-luna");
+        Verify(!window.Save.IsEnabled && !effort.Items.Contains("Ultra"), "Effort filter and save guard");
+        window.Defaults.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        window.Save.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        Verify(store.Read() is not null && !window.Save.IsEnabled && window.Copy.IsEnabled, "Installed state");
+        window.Automatic.IsChecked = true;
+        Verify(window.Save.IsEnabled, "Activation change enables apply");
+        window.Manual.IsChecked = true;
+        Verify(!window.Save.IsEnabled, "Reverting changes clears dirty state");
+        var content = (System.Windows.Controls.Grid)window.Content;
+        window.Content = null;
+        content.Background = window.Background;
+        content.SetValue(System.Windows.Documents.TextElement.ForegroundProperty, window.Foreground);
+        content.SetValue(System.Windows.Documents.TextElement.FontFamilyProperty, window.FontFamily);
+        content.SetValue(System.Windows.Documents.TextElement.FontSizeProperty, window.FontSize);
+        content.UseLayoutRounding = true;
+        foreach (var (width, height) in new[] { (900, 685), (790, 575) })
+        {
+            window.Width = width;
+            window.Height = height;
+            var size = new Size(width, height);
+            content.Measure(size);
+            content.Arrange(new Rect(size));
+            content.UpdateLayout();
+            var image = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            image.Render(content);
+            var pixels = new int[width * height];
+            image.CopyPixels(pixels, width * 4, 0);
+            Verify(pixels.Distinct().Count() > 100, $"Rendered controls at {width}px");
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(image));
+            using var file = File.Create($".artifacts/window-{width}.png");
+            encoder.Save(file);
+        }
+        Console.WriteLine($"{passed} checks passed");
+    }
+
+    private static void CheckNativeWindow(Deployment store, Catalog catalog)
+    {
+        var view = new MainWindow(store, catalog)
+        {
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -24000,
+            Top = -24000
+        };
+        view.Show();
+        view.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        var boxes = view.Rows.Children.OfType<Grid>().SelectMany(row => row.Children.OfType<ComboBox>()).ToArray();
+        Verify(boxes.Length == 8 && boxes.All(p => p.Focusable && p.IsTabStop &&
+            !string.IsNullOrEmpty(new ComboBoxAutomationPeer(p).GetName())), "Eight keyboard-accessible named selectors");
+        var picker = boxes[0];
+        var toggle = Find<ToggleButton>(picker);
+        Verify(toggle.IsHitTestVisible && toggle.ActualWidth > 100, "Pointer target fills picker");
+        var parent = new ComboBoxAutomationPeer(picker);
+        var expansion = (IExpandCollapseProvider)parent.GetPattern(PatternInterface.ExpandCollapse);
+        expansion.Expand();
+        view.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        var popup = (Popup)picker.Template.FindName("PART_Popup", picker);
+        Verify(popup.IsOpen && popup.Child.RenderSize.Height > 50, "Open native model list");
+        expansion.Collapse();
+        Verify(!picker.IsDropDownOpen, "Close model list");
+        var surface = (Grid)view.Content;
+        surface.Background = view.Background;
+        surface.UpdateLayout();
+        var preview = new RenderTargetBitmap((int)surface.ActualWidth, (int)surface.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        preview.Render(surface);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(preview));
+        using var output = File.Create(".artifacts/preview.png");
+        encoder.Save(output);
+        view.Close();
+    }
+
+    private static T Find<T>(DependencyObject element) where T : DependencyObject
+    {
+        var pending = new Queue<DependencyObject>();
+        pending.Enqueue(element);
+        while (pending.TryDequeue(out var next))
+        {
+            if (next is T result) return result;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(next); i++)
+                pending.Enqueue(VisualTreeHelper.GetChild(next, i));
+        }
+        throw new InvalidOperationException("Control missing.");
+    }
+}
