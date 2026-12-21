@@ -1,5 +1,4 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    println!("cargo:rerun-if-changed=ui/editor.slint");
     println!("cargo:rerun-if-changed=assets/Numera Orchestrator.ico");
     if std::env::var("CARGO_CFG_TARGET_OS")? == "windows" {
         winresource::WindowsResource::new()
@@ -14,9 +13,5 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             )
             .compile()?;
     }
-    slint_build::compile_with_config(
-        "ui/editor.slint",
-        slint_build::CompilerConfiguration::new().with_style("fluent-dark".into()),
-    )?;
     Ok(())
 }

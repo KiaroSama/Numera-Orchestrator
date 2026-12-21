@@ -9,7 +9,7 @@ use crate::{
     workflow,
 };
 
-include!(env!("SLINT_INCLUDE_GENERATED"));
+include!("editor.rs");
 
 const INVOCATION: &str = "$orchestrator";
 const SUMMARIES: [&str; 4] = [
@@ -45,6 +45,8 @@ fn create_window(store: Store, catalog: Catalog) -> Result<EditorWindow, String>
         other_roles: Rc::new(VecModel::default()),
     };
     let ui = EditorWindow::new().map_err(|error| error.to_string())?;
+    ui.global::<TextSupport>()
+        .on_styled(|s| slint::StyledText::from_plain_text(s.as_str()));
     ui.set_models(strings(
         state.catalog.models.iter().map(|model| model.label()),
     ));

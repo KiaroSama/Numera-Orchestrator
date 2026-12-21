@@ -9,6 +9,6 @@ reviews:
       instructions: |
         Check that updates preserve user edits, protect unrelated Codex files and keep
         the selected model and effort intact for each executor. Flag silent fallbacks.
-    - path: "ui/**/*.slint"
+    - path: "src/**/editor.rs"
       instructions: |
         Check keyboard access, accessible names and the layout with sixteen executors.

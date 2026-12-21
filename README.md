@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/Logo.png" width="240" alt="Numera Orchestrator logo" />
+</p>
+
 # Numera Orchestrator
 
 <div align="center">
@@ -18,7 +22,7 @@
 
 </div>
 
-Numera Orchestrator is a Windows editor for Codex Desktop, built with Rust and Slint. Choose a model and reasoning effort for each personal Codex agent. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
+Numera Orchestrator is a Windows editor for Codex Desktop, written in Rust. The interface is defined with the inline Slint macro. Choose a model and reasoning effort for each personal Codex agent. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
 
 ![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Numera-Orchestrator.png)
 
@@ -93,17 +97,21 @@ The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. I
 
 ## Build and verify
 
-On Windows x64, install [Git](https://git-scm.com/downloads/win), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [Rust with the MSVC toolchain](https://rustup.rs/) and Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. CI uses Rust 1.100.1. The installed editor needs neither Rust nor .NET.
+On Windows x64, install [Git](https://git-scm.com/downloads/win), [Rust with the MSVC toolchain](https://rustup.rs/) and Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. CI uses Rust 1.100.1. The installed editor needs neither Rust nor .NET.
 
 ```powershell
 git clone https://github.com/KiaroSama/Numera-Orchestrator.git
-Set-Location Numera-Orchestrator
+cd Numera-Orchestrator
 cargo test --workspace --locked
-./build.ps1
+cargo run --locked -p numera-tools -- build
 & "./bin/Numera Orchestrator.exe"
 ```
 
-The build script verifies the product name and the checksum of the executable it copies to `bin`. For unattended first installation, use `& "./bin/Numera Orchestrator.exe" --install-defaults`. It returns 0 on success and 1 if the profile already exists or the update fails. Open Codex Desktop once before installation so its home directory exists.
+The Rust packaging tool checks the product name, all nine icon images and the checksum before replacing the executable in `bin`. For unattended first installation, use `& "./bin/Numera Orchestrator.exe" --install-defaults`. It returns 0 on success and 1 if the profile already exists or the update fails. Open Codex Desktop once before installation so its home directory exists.
+
+### Artwork
+
+The README displays the [official logo](assets/Logo.png) at 240 pixels wide. Run `cargo run --locked -p numera-tools -- icons` after replacing that PNG to regenerate the window image and multi-resolution Windows icon. Use `cargo run --locked -p numera-tools -- check-icon "bin/Numera Orchestrator.exe"` to check a build.
 
 ### Upgrading from 1.1
 
@@ -111,7 +119,7 @@ Keep the existing Codex home. The Rust editor reads versions 1 and 2 of the inst
 
 ### Tests and security
 
-The suite exercises Slint controls, profile migration, executor scheduling, conflict detection and recovery using temporary homes. Windows CI measures instrumented library tests with LLVM. For a local report, install the `llvm-tools-preview` Rust component and run `./scripts/coverage.ps1`. The coverage check requires more than 85%.
+The suite exercises Slint controls, profile migration, executor scheduling, conflict detection and recovery using temporary homes. Windows CI measures instrumented library tests with LLVM. For a local report, install the `llvm-tools-preview` Rust component and run `cargo run --locked -p numera-tools -- coverage`. The coverage check requires more than 85%.
 
 The [migration checks](docs/verification.md) describe the Windows comparison and timing method. [deny.toml](deny.toml) documents six maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
 

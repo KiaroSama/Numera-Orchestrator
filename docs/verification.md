@@ -6,12 +6,12 @@ The reference was the [1.1.1 Windows editor](https://github.com/KiaroSama/Numera
 
 The Rust Anything bridge covered the public test adapter for executor selection and role identifiers. All 349 recorded comparisons matched, including 154 error cases. A separate generated-input run matched 987 calls. The C# bridge itself slowed small calls substantially, so the final application uses native Rust directly. The standalone build passed all four command-line replay cases with the original hidden.
 
-The adapter does not exercise the graphical interface or Windows file replacement. The [Windows comparison script](../tests/windows/Compare-Installation.ps1) checks the original and candidate in separate temporary homes. It compares the generated files byte for byte, normalizing only the random revision in the receipt. It checks cache failures, protected files and refusal to overwrite an existing installation. The optional GUI check opens a version 1 installation in both editors and exercises manual and automatic activation and sizing.
+The adapter does not exercise the graphical interface or Windows file replacement. The [Rust comparison tool](../tools/src/compare.rs) checks the original and candidate in separate temporary homes. It compares the generated files byte for byte, normalizing only the random revision in the receipt. It checks cache failures, protected files and refusal to overwrite an existing installation. The optional GUI check opens a version 1 installation in both editors and exercises manual and automatic activation and sizing.
 
 Run this in an interactive Windows session with both executables available.
 
 ```powershell
-./tests/windows/Compare-Installation.ps1 -Original $previousEditor -Candidate "./bin/Numera Orchestrator.exe" -IncludeGui
+cargo run --locked -p numera-tools -- compare "$previousEditor" "./bin/Numera Orchestrator.exe" --gui
 ```
 
 ## First installation timing

@@ -45,28 +45,25 @@ jobs:
           cache: false
           rustflags: ""
       - name: Verify dependency advisories
-        shell: pwsh
+        shell: bash
         run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          $archive = Join-Path $env:RUNNER_TEMP 'deny.tar.gz'
-          curl.exe -fsSL --retry 3 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-pc-windows-msvc.tar.gz -o $archive
-          if ((Get-FileHash $archive).Hash -ne '244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c') { throw 'Invalid cargo-deny digest' }
-          tar -xf $archive -C $env:RUNNER_TEMP --strip-components 1
-          $env:PATH = "$env:RUNNER_TEMP;$env:PATH"
-          cargo deny check advisories
-      - name: Check formatting and lints
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          cargo fmt --all -- --check
-          cargo clippy --workspace --locked --all-targets -- -D warnings
+          set -euo pipefail
+          tools_dir="$(mktemp -d)"
+          curl -fsSL --retry 3 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-pc-windows-msvc.tar.gz -o "$tools_dir/deny.tar.gz"
+          echo "244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c  $tools_dir/deny.tar.gz" | sha256sum -c -
+          tar -xzf "$tools_dir/deny.tar.gz" -C "$tools_dir" --strip-components=1
+          PATH="$tools_dir:$PATH" cargo deny check advisories
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check Rust lints
+        run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - name: Test development tools
+        run: cargo test --locked -p numera-tools
       - name: Measure editor coverage
         id: measure
-        shell: pwsh
-        run: ./scripts/coverage.ps1
-      - name: Package Windows editor
-        shell: pwsh
-        run: ./build.ps1
+        run: cargo run --locked -p numera-tools -- coverage
+      - name: Package Windows editor and validate its icons
+        run: cargo run --locked -p numera-tools -- build
 
   portability:
     name: Test on ${{ matrix.os }}
