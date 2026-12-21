@@ -7,12 +7,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: nuget
-    directories:
-      - /src/Orchestrator
-      - /tests
+  - package-ecosystem: cargo
+    directory: /
     schedule:
       interval: daily
     groups:
-      dotnet:
+      rust:
         patterns: ["*"]

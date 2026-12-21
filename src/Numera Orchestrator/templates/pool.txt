@@ -1,0 +1,12 @@
+{sizing}
+Executor order: {keys}.
+After the planner returns, announce the selected count, slot names and distinct assignments.
+Preflight all selected names before releasing executor work. Unselected slots are optional.
+A missing selected executor is BLOCKED. Never skip, replace or renumber it without explicit permission.
+Apply the same readiness, identity and approval checks to every selected slot.
+Run at most {cap} executor thread(s) concurrently, including pending starts and retries.
+Honor lower host limits. Release completed threads before starting queued ones. Wait or queue
+when capacity is full. Never silently change the selected total because of a concurrency limit.
+Serialize dependencies and overlapping write scopes. Only independent work can run in parallel.
+Full pool example with sufficient capacity and independent work: {example}.
+One active instance per slot. Reuse its original thread for corrections when possible.

@@ -29,52 +29,64 @@ jobs:
           "$RUNNER_TEMP/zizmor" --offline .github/workflows
 
   windows:
-    name: Windows build and WPF checks
+    name: Windows verification
     runs-on: windows-2025
-    timeout-minutes: 18
+    timeout-minutes: 45
     outputs:
       coverage: ${{ steps.measure.outputs.coverage }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
         with:
-          global-json-file: global.json
-      - name: Restore locked packages and check formatting
+          toolchain: 1.100.1
+          components: rustfmt, clippy, llvm-tools-preview
+          cache: false
+          rustflags: ""
+      - name: Verify dependency advisories
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet restore tests/Checks.csproj --locked-mode
-          dotnet format src/Orchestrator/Orchestrator.csproj --no-restore --verify-no-changes
-          dotnet format tests/Checks.csproj --no-restore --verify-no-changes
-          dotnet build tests/Checks.csproj --no-restore
-      - name: Exercise the editor and measure application lines
+          $archive = Join-Path $env:RUNNER_TEMP 'deny.tar.gz'
+          curl.exe -fsSL --retry 3 https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-pc-windows-msvc.tar.gz -o $archive
+          if ((Get-FileHash $archive).Hash -ne '244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c') { throw 'Invalid cargo-deny digest' }
+          tar -xf $archive -C $env:RUNNER_TEMP --strip-components 1
+          $env:PATH = "$env:RUNNER_TEMP;$env:PATH"
+          cargo deny check advisories
+      - name: Check formatting and lints
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo fmt --all -- --check
+          cargo clippy --workspace --locked --all-targets -- -D warnings
+      - name: Measure editor coverage
         id: measure
         shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          dotnet tool install --tool-path .tools dotnet-coverage --version 17.14.2
-          ./.tools/dotnet-coverage.exe collect -f cobertura -o coverage.xml ./tests/bin/Debug/net8.0-windows/Checks.exe
-          [xml]$report = Get-Content -Raw coverage.xml
-          $lines = @($report.SelectNodes("//class/lines/line") | Where-Object {
-            $class = $_.ParentNode.ParentNode
-            $class.name -like 'Orchestrator.*' -and $class.filename -match '\.cs$' -and
-              $class.filename -notmatch '([\\/]obj[\\/]|\.g\.cs$)'
-          } | Group-Object { "$($_.ParentNode.ParentNode.filename)#$($_.number)" })
-          if (!$lines.Count) { throw 'Missing application coverage data' }
-          $covered = @($lines | Where-Object { ($_.Group | Measure-Object -Property hits -Maximum).Maximum -gt 0 }).Count
-          $percent = 100.0 * $covered / $lines.Count
-          $display = $percent.ToString('F2', [Globalization.CultureInfo]::InvariantCulture)
-          "Application line coverage $display% ($covered/$($lines.Count))" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY
-          "coverage=$display" >> $env:GITHUB_OUTPUT
-          if ($percent -le 85) { throw 'Application coverage must exceed 85%' }
-      - name: Build single-file executable
+        run: ./scripts/coverage.ps1
+      - name: Package Windows editor
         shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:RestoreLockedMode=true -o bin
-          if (!(Test-Path -LiteralPath 'bin/Numera Orchestrator.exe')) { throw 'Missing Windows executable' }
+        run: ./build.ps1
+
+  portability:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-11-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          toolchain: 1.100.1
+          cache: false
+          rustflags: ""
+      - name: Run tests
+        run: cargo test --locked --workspace
 
   badge:
     name: Record coverage

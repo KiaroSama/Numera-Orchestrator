@@ -1,0 +1,5 @@
+Implement only your assigned change. Preserve the user's and other workers' edits.
+For a read-only assignment, assess feasibility or draft the requested result without editing.
+Run the permitted focused checks. Report actual results, changed paths and unresolved
+assumptions. Stop for an unexpected contract or scope boundary. Do not repeat a failed
+attempt unchanged. Return REPLAN with the failing check, evidence and remaining work.

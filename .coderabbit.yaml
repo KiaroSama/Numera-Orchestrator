@@ -5,10 +5,10 @@ reviews:
     enabled: true
     drafts: false
   path_instructions:
-    - path: "src/Orchestrator/**"
+    - path: "src/**/*.rs"
       instructions: |
         Check that updates preserve user edits, protect unrelated Codex files and keep
         the selected model and effort intact for each executor. Flag silent fallbacks.
-    - path: "tests/**"
+    - path: "ui/**/*.slint"
       instructions: |
-        Verify that installation tests are isolated from the user's real Codex home.
+        Check keyboard access, accessible names and the layout with sixteen executors.

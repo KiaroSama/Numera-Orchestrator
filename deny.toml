@@ -1,0 +1,11 @@
+# Recheck these upstream maintenance notices on each Slint or AccessKit update.
+# Keep vulnerability, yanked-package and new maintenance checks enabled.
+[advisories]
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "Slint 1.19.1 uses chrono internally. The advisory covers every release and lists no patched version." },
+  { id = "RUSTSEC-2026-0441", reason = "Slint's compiler and build helper use spin_on, which pulls in pin-utils. No maintained release is available." },
+  { id = "RUSTSEC-2026-0192", reason = "The font stack uses ttf-parser through owned_ttf_parser and ab_glyph. No patched release is available." },
+  { id = "RUSTSEC-2026-0371", reason = "The AT-SPI accessibility backend uses zbus_names. Its maintenance notice has no fixed release." },
+  { id = "RUSTSEC-2026-0370", reason = "AccessKit's Unix backend uses zvariant for D-Bus. Retain accessibility while waiting for an upstream replacement." },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive accompanies zvariant in the AT-SPI stack. Its maintenance notice covers all versions." },
+]

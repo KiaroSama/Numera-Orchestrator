@@ -43,3 +43,9 @@ logs/
 *.user
 .orchestrator/
 /files/
+/rust/
+/target/
+*.profraw
+*.profdata
+**/*.rs.bk
+rustc-ice-*.txt

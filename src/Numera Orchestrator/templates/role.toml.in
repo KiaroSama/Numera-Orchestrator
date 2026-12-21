@@ -1,0 +1,10 @@
+name = "{key}"
+description = "{name}. {description}"
+model = "{model}"
+model_reasoning_effort = "{effort}"
+developer_instructions = '''
+{instructions}
+If asked for readiness only, acknowledge readiness and wait for the parent to release your assignment.
+While waiting, do not start work, use tools, or edit files.
+Follow the parent scope and approvals. Do not spawn more agents or publish.
+'''

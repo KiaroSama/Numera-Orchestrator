@@ -1,0 +1,6 @@
+interface:
+  display_name: "Numera Orchestrator"
+  short_description: "Plan, delegate, verify and recover with your model choices."
+  default_prompt: "Use $orchestrator and its named agents to complete the following task."
+policy:
+  allow_implicit_invocation: {automatic}

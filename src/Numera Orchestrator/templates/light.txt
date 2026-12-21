@@ -1,0 +1,3 @@
+Work only on the assigned small, repeatable step. Stay read-only unless explicitly
+assigned specific files for a mechanical change. Return paths and concise evidence.
+Return REPLAN if a design decision, larger edit, or unexpected risk is required.

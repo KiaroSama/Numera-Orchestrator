@@ -6,7 +6,7 @@
 [![Coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FKiaroSama%2FNumera-Orchestrator%2Fcommits%2Fmain%2Fstatus&query=%24.statuses%5B%3F%28%40.context%3D%3D%22coverage%22%29%5D.description&label=coverage&color=287a65&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
 [![Gitleaks](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/gitleaks.yml?branch=main&label=Gitleaks&color=047857&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/gitleaks.yml)
 [![GPL 3 or later](https://img.shields.io/badge/License-GPL--3.0--or--later-2164a7?style=flat-square)](#license)
-[![SDK](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2Fglobal.json&query=%24.sdk.version&label=.NET%20SDK&color=8b5cf6&style=flat-square)](global.json)
+[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2FCargo.toml&query=%24.package.rust-version&label=Rust&color=8b5cf6&style=flat-square)](Cargo.toml)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-0891b2?style=flat-square)](#build-and-verify)
 [![Install](https://img.shields.io/badge/Install-from%20source-d97706?style=flat-square)](#build-and-verify)
 [![Usage](https://img.shields.io/badge/Guide-Codex%20Desktop-4c659a?style=flat-square)](#use-in-codex-desktop)
@@ -18,13 +18,13 @@
 
 </div>
 
-Choose a model and reasoning effort for each personal Codex agent from a native Windows editor. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
+Numera Orchestrator is a Windows editor for Codex Desktop, built with Rust and Slint. Choose a model and reasoning effort for each personal Codex agent. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
 
-![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Orchestrator.png)
+![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Numera-Orchestrator.png)
 
 ## Use in Codex Desktop
 
-[Build the editor from source](#build-and-verify), then open **bin/Numera Orchestrator.exe** on Windows x64 with the .NET 8 Desktop Runtime. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
+[Build the editor from source](#build-and-verify), then open **bin/Numera Orchestrator.exe** on Windows x64. The editor runs as a standalone executable. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
 
 Open a **new chat**. Select **Numera Orchestrator** in the skills picker or use the editor's **Copy prompt** button.
 
@@ -87,25 +87,33 @@ The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. I
 - `agents/orchestrator.toml`, `agents/orch_executor.toml`, `agents/orch_light.toml`, `agents/orch_review.toml` and the configured numbered executor files contain role settings.
 - `skills/orchestrator/SKILL.md` and `skills/orchestrator/agents/openai.yaml` contain the workflow and invocation policy.
 - `skills/orchestrator/installation.json` stores your choices, sizing mode, parallel limit, revision and file hashes. Version 1 settings open as one manual executor. Applying changes upgrades the record to version 2.
-- The editor writes operational logs beside the executable in `logs/`. It does not log prompts, credentials or project contents.
+- The editor writes operational logs beside the executable in `logs/` when the directory is writable. It does not log prompts, credentials or project contents.
 
 **Reset to defaults** changes the form. Save to apply. **Uninstall** removes only the managed files after confirmation. Changes to existing sessions may require opening a new chat or reopening Desktop. Project or administrator policy can restrict access. The installer leaves existing Codex instructions, providers, hooks and other agents alone. It stops on conflicting files, edits or linked destination paths. Back up manual changes before restoring files. Individual writes are atomic, with rollback on errors. A sudden power loss can still interrupt a multi-file update.
 
 ## Build and verify
 
-Install [Git](https://git-scm.com/downloads/win) and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) for Windows x64. Check the SDK version in [global.json](global.json). Run these commands in PowerShell.
+On Windows x64, install [Git](https://git-scm.com/downloads/win), [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows), [Rust with the MSVC toolchain](https://rustup.rs/) and Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. CI uses Rust 1.100.1. The installed editor needs neither Rust nor .NET.
 
 ```powershell
 git clone https://github.com/KiaroSama/Numera-Orchestrator.git
 Set-Location Numera-Orchestrator
-dotnet restore tests/Checks.csproj --locked-mode
-dotnet build tests/Checks.csproj --no-restore
-dotnet run --no-build --project tests/Checks.csproj
-dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:RestoreLockedMode=true -o bin
+cargo test --workspace --locked
+./build.ps1
 & "./bin/Numera Orchestrator.exe"
 ```
 
-The test program uses disposable homes under `.artifacts/`. It checks the model filter, the generated routing rules in both modes, ownership, rollback, removal and WPF interactions. It opens an off-screen test window. It never runs a paid model task. For unattended first installation only, run `& "./bin/Numera Orchestrator.exe" --install-defaults`. The command refuses to replace an existing installation.
+The build script verifies the product name and the checksum of the executable it copies to `bin`. For unattended first installation, use `& "./bin/Numera Orchestrator.exe" --install-defaults`. It returns 0 on success and 1 if the profile already exists or the update fails. Open Codex Desktop once before installation so its home directory exists.
+
+### Upgrading from 1.1
+
+Keep the existing Codex home. The Rust editor reads versions 1 and 2 of the installation record. The skill remains `$orchestrator`. Existing model choices, activation and concurrency settings stay in place. First-time installations start with one manual executor.
+
+### Tests and security
+
+The suite exercises Slint controls, profile migration, executor scheduling, conflict detection and recovery using temporary homes. Windows CI measures instrumented library tests with LLVM. For a local report, install the `llvm-tools-preview` Rust component and run `./scripts/coverage.ps1`. The coverage check requires more than 85%.
+
+The [migration checks](docs/verification.md) describe the Windows comparison and timing method. [deny.toml](deny.toml) documents six maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
 
 ## Design references
 

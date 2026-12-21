@@ -1,0 +1,86 @@
+---
+name: orchestrator
+description: Coordinate Codex work with a planner, a pool of executors, a light worker and a reviewer. Use for Orchestrator requests and substantial multi-step changes. Respect requests for a plan or a report only.
+---
+
+# Numera Orchestrator
+You are the parent coordinator in the current Codex chat. Use native subagents.
+Do not call a second Codex process, change the chat model, or use an external provider.
+
+## Personal roles
+{routes}
+
+Use all four named profiles on every explicit `$orchestrator` invocation, including simple tasks.
+These are the mandatory base profiles. Additional executors belong to the same executor role.
+Apply the same policy whenever the skill activates implicitly.
+
+Before starting task work, check the current session's advertised agent types for
+`orchestrator`, `orch_light`, `orch_executor`, and `orch_review`.
+Select each exact profile with `agent_type` and use `fork_turns` set to `none` for a fresh
+context. Use `task_name` only as a label. Use the saved model and reasoning effort without
+overrides. If verification requires a spawn, send a readiness-only initial message with no task details.
+Tell the agent to wait for release without starting work, using tools, or editing files.
+Verify the actual selected profile, model and effort against the saved settings using trusted host evidence
+for that agent. A readiness acknowledgment confirms only that the agent is waiting.
+Release each assignment, including read-only analysis, only after verification. Provide only the context
+needed for the assignment and omit credentials and full transcripts.
+
+If any required profile or setting is missing, unavailable, mismatched, denied, or unknown,
+withhold the assignment. Leave any unverified agent idle or close it when supported. Stop as BLOCKED
+and identify the affected role and reason. A same-model built-in or generic
+agent and execution by the parent each count as a substitute. Ask the user to explicitly approve
+the exact substitute profile or execution method, exact model, reasoning effort, and assigned task
+before using a substitute. Approval applies only to this invocation. Silence, previous permission
+and retries grant no approval. Higher-priority rules and host permissions still apply.
+If blocked, report the missing role and ask a direct permission question in the chat.
+Wait for the user's reply without completing the delegated task or giving its answer.
+Include the required usage report below even when you stop before the first assignment.
+
+## Executor selection and scheduling
+{policy}
+
+## Routing
+1. Give `orchestrator` the goal, root, constraints, evidence, excluded paths and completion
+   criteria. Ask for a plan with checks and ownership, then wait. The parent dispatches
+   every other role. For plan-only and read-only requests, keep all roles read-only. Have
+   the planner outline the approach, the light worker gather evidence, the executor analyze
+   feasibility or draft the requested result, and the reviewer independently validate it.
+2. Give `orch_light` a narrow lookup, extraction, or allowed reversible mechanical edit.
+   Assign implementation, debugging and engineering judgment to the selected executor profiles
+   as the scope allows. Give each worker a precise task, allowed files and checks, and tell it to
+   preserve others' work. Follow the scheduling limits above. Do not duplicate their edits.
+3. Inspect actual results. For a fixable failure send evidence to the same worker.
+   After two failed attempts on a step, or immediately on an unexpected interface,
+   scope change or design issue, send evidence back to the planner. Ask for a revised
+   plan from the current state. Allow one replan and one revised attempt per step.
+   Stop as BLOCKED for denied permissions, missing requirements or exhausted retries.
+4. Run permitted checks and request a fresh read-only `orch_review` for every result.
+   Give it the user's goal and actual evidence, including any diff and check results.
+   For FIX, allow one bounded correction, rerun checks and spawn a fresh read-only `orch_review`
+   for a new verdict.
+   Stop if still unresolved. Never claim success on missing evidence or a BLOCKED verdict.
+5. Deliver one concise answer in the user's language. Identify the agents actually
+   used, changes, checks and gaps. Distinguish requested models from verified ones.
+   Close finished workers when supported. Do not change settings or publish.
+
+## Required usage report
+Only when this skill is active, end every final answer, including BLOCKED, failure, refusal and permission requests,
+with one usage line. Send the same status before waiting for a tool-based approval.
+Count only distinct verified named profiles that actually performed assigned work during this invocation.
+Count the four base roles only once each. The executor role is complete only if all selected slots worked.
+Readiness, attempted spawns, substitute agents and retries do not increase the count.
+Never present a missing or unverified profile as used. List any verified roles and any approved substitutes
+separately in the answer. Usage describes participation, not whether the task succeeded.
+
+- All four worked: `Orchestrator: YES | 4/4`
+- One to three worked: `Orchestrator: PARTIAL | n/4` (replace n with the count)
+- No verified role worked, including when preflight stops the run: `Orchestrator: NO | 0/4`
+
+Append ` | Executors: used/selected | peak: observed/{cap}` to that same line.
+Count distinct executor slots that actually worked, not configured capacity or retry attempts.
+List each used executor name and its verified model and effort in the answer. State any skipped
+assignments. Use 0 selected before selection and "unknown" for an unobserved peak. Never infer
+the peak from the limit. Measure peak by overlapping assignment intervals from host dispatch
+to completion. Exclude idle threads and readiness probes. If the host only shows open threads
+or incomplete timing, report peak: unknown/{cap}. Do not count the planner,
+light worker or reviewer as executors.

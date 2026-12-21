@@ -1,0 +1,46 @@
+[package]
+name = "numera-orchestrator"
+version = "1.2.0"
+edition = "2024"
+rust-version = "1.97"
+authors = ["KiaroSama"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/KiaroSama/Numera-Orchestrator"
+description = "Native desktop editor for Codex agents, models and executor scheduling"
+publish = false
+
+[lib]
+path = "src/Numera Orchestrator/lib.rs"
+
+[[bin]]
+name = "numera-orchestrator"
+path = "src/Numera Orchestrator/main.rs"
+
+[dependencies]
+arboard = {version="3", default-features=false}
+slint = { version = "=1.19.1", default-features = false, features = ["std","backend-winit","renderer-software","compat-1-2","accessibility"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+uuid = { version = "1", features = ["v4","serde"] }
+time = { version = "0.3", features = ["formatting","macros"] }
+
+[target.'cfg(not(windows))'.dependencies]
+fs2 = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem","Win32_Foundation","Win32_System_Threading","Win32_Security","Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+slint-build = "=1.19.1"
+winresource = "0.1"
+
+[profile.dev]
+debug = 0
+
+[dev-dependencies]
+tempfile = "3"
+
+
+[profile.release]
+strip = "symbols"
