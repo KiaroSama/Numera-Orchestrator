@@ -90,7 +90,9 @@ The editor never makes model calls. A chat needs host evidence for each role, mo
 
 ## Reading the usage report
 
-The report distinguishes the four role families from individual executors. For example:
+The generated skill requires a token report at the end of each invocation, immediately before the participation footer. It lists host-reported input, cached input, output and total for each agent thread used in that invocation, including numbered executors and repeat reviewers. Cached input is part of input. Reasoning tokens count toward output. The coordinator's row is a snapshot taken before the final response. Incomplete records are marked `partial`, and missing counts are shown as `unknown`.
+
+The participation footer distinguishes the four role families from individual executors.
 
 ```text
 Orchestrator: YES | 4/4 | Executors: 4/4 | peak: 2/3
@@ -99,6 +101,8 @@ Orchestrator: YES | 4/4 | Executors: 4/4 | peak: 2/3
 The first fraction counts complete role families. The second counts distinct executors that worked versus those selected for this task. Here, two assignments overlapped under a limit of three. Measure each interval using host events from dispatch to completion. Open threads and readiness checks alone cannot establish overlap. If timing is incomplete, the report shows `peak: unknown/3`. Idle agents, retries and substitutes do not add to the participation count. A blocked request reports partial or zero participation and waits for your decision.
 
 The report is a skill instruction. It does not modify global Codex instructions. A chat that never loads the skill has no reporting requirement from this project.
+
+To update an existing installation, open the v1.2.1 editor, select **Apply changes**, then start a new chat.
 
 ## Storage and removal
 

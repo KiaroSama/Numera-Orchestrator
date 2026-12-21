@@ -130,9 +130,38 @@ mod tests {
                     skill.contains("explicit permission")
                         && skill.contains("only after verification")
                 );
+                let (_, reports) = skill
+                    .split_once("\n## Token usage by agent\n")
+                    .ok_or("Missing token usage section")?;
+                let (tokens, participation) = reports
+                    .split_once("\n## Required usage report\n")
+                    .ok_or("Missing participation section after token usage")?;
+                assert!(!tokens.contains("\n## "));
+                for rule in [
+                    "even if the invocation is blocked or fails",
+                    "each observed child thread",
+                    "every executor slot, retry",
+                    "fresh\nreviewer",
+                    "Keep probes out of the participation count",
+                    "parent coordinator separately as a snapshot",
+                    "`token_usage_record`",
+                    "`root_turn_id`",
+                    "`thread_id`",
+                    "Deduplicate by `response_id`",
+                    "input, cached input, output, and total tokens",
+                    "Never add those subsets to the total or sum cumulative session counters",
+                    "Mark missing values as unknown",
+                    "incomplete records as partial",
+                    "Never estimate token counts or disclose transcripts",
+                ] {
+                    assert!(
+                        tokens.contains(rule),
+                        "Missing token reporting rule: {rule}"
+                    );
+                }
                 assert!(
-                    skill.contains("verified named profiles")
-                        && skill.contains("Orchestrator: YES | 4/4")
+                    participation.contains("verified named profiles")
+                        && participation.contains("Orchestrator: YES | 4/4")
                 );
                 assert!(skill.contains(&format!("peak: unknown/{}", p.max_concurrent)));
                 if count == 6 {

@@ -63,6 +63,26 @@ Include the required usage report below even when you stop before the first assi
    used, changes, checks and gaps. Distinguish requested models from verified ones.
    Close finished workers when supported. Do not change settings or publish.
 
+## Token usage by agent
+Before the participation footer, report token usage even if the invocation is blocked or fails.
+List each observed child thread by role and thread ID, including every executor slot, retry, and fresh
+reviewer. Identify retries within a reused thread. Label readiness probes separately from assigned
+work wherever the host can attribute them. Keep probes out of the participation count.
+List the parent coordinator separately as a snapshot taken before writing the report.
+
+Match each started SubAgentActivity to its agent_thread_id. If needed and permitted, read only
+the matching local Codex session usage records for this invocation. Do not search unrelated chats.
+Use only trusted host `token_usage_record` events with the current `root_turn_id` and the
+reported `thread_id`. Deduplicate by `response_id` within each thread, excluding records whose
+identity cannot be verified. Sum each field from the unique per-response `usage` records and
+report input, cached input, output, and total tokens.
+Use the recorded total. Cached input is part of input, and reasoning is part of output.
+Never add those subsets to the total or sum cumulative session counters.
+
+Mark missing values as unknown and any supported subtotals from incomplete records as partial.
+If the host cannot identify the invocation or thread, or exposes no matching usage, report unknown.
+Never estimate token counts or disclose transcripts or raw telemetry.
+
 ## Required usage report
 Only when this skill is active, end every final answer, including BLOCKED, failure, refusal and permission requests,
 with one usage line. Send the same status before waiting for a tool-based approval.
