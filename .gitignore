@@ -49,3 +49,13 @@ logs/
 *.profdata
 **/*.rs.bk
 rustc-ice-*.txt
+
+# Hook Maker: local/private files (auto-managed)
+/.agents/
+/.env
+/.env.*
+!/.env.example
+!/.env.sample
+!/.env.template
+!/.env.dist
+/.opencode/
