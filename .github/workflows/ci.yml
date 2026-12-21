@@ -85,6 +85,11 @@ jobs:
           toolchain: 1.100.1
           cache: false
           rustflags: ""
+      - name: Install Linux font and windowing dependencies for Slint
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends pkg-config libfontconfig1-dev libxkbcommon-dev libwayland-dev fonts-dejavu-core
       - name: Run tests
         run: cargo test --locked --workspace
 
