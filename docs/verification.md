@@ -2,20 +2,20 @@
 
 ## Verify a release download
 
-Download one ZIP, its matching `.zip.sig`, `SHA256SUMS` and `SHA256SUMS.sig` from the [v1.2.1 release](https://github.com/KiaroSama/Numera-Orchestrator/releases/tag/v1.2.1). Get the [publisher public key](signing/publisher-key.pem) and [Windows publisher certificate](signing/publisher-cert.pem) from a trusted checkout of the repository. A release download needs to verify against a key you already trust.
+Download one ZIP, its matching `.zip.sig`, `SHA256SUMS` and `SHA256SUMS.sig` from the [v1.2.2 release](https://github.com/KiaroSama/Numera-Orchestrator/releases/tag/v1.2.2). Get the [publisher public key](signing/publisher-key.pem) and [Windows publisher certificate](signing/publisher-cert.pem) from a trusted checkout of the repository. A release download needs to verify against a key you already trust.
 
 In Bash with OpenSSL, `sha256sum` and an authenticated GitHub CLI on your path, run these commands in the download directory. Substitute the ZIP filename for your system. Extract the ZIP only after all checks succeed.
 
 ```bash
 set -euo pipefail
-archive=numera-orchestrator-1.2.1-linux-x64.zip
+archive=numera-orchestrator-1.2.2-linux-x64.zip
 repo=KiaroSama/Numera-Orchestrator
 openssl dgst -sha256 -verify publisher-key.pem -signature SHA256SUMS.sig SHA256SUMS
 openssl dgst -sha256 -verify publisher-key.pem -signature "$archive.sig" "$archive"
 grep -F "  $archive" SHA256SUMS | sha256sum --check
 gh attestation verify "$archive" --repo "$repo" \
   --signer-workflow "$repo/.github/workflows/release.yml" \
-  --source-ref refs/tags/v1.2.1
+  --source-ref refs/tags/v1.2.2
 ```
 
 OpenSSL verifies the detached signatures against the pinned key. `sha256sum` checks the selected ZIP against the signed manifest. GitHub verifies that the ZIP digest has build provenance from this repository's release workflow at the specified tag. [OpenSSL verification options](https://docs.openssl.org/3.5/man1/openssl-dgst/), [GitHub CLI attestation verification](https://cli.github.com/manual/gh_attestation_verify).
@@ -33,7 +33,7 @@ The Windows executables use timestamped Authenticode with a self-signed certific
 
 ### Release environment
 
-The GitHub signing environment allows the exact `v1.2.1` tag through a **Tag** rule under **Settings → Environments → Selected branches and tags**. For a later release, update the rule to that exact tag. Keep signing credentials in the protected environment. The release tag must match the Cargo version and point to a commit that passed CI and Gitleaks. [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+The GitHub signing environment allows the exact `v1.2.2` tag through a **Tag** rule under **Settings → Environments → Selected branches and tags**. For a later release, update the rule to that exact tag. Keep signing credentials in the protected environment. The release tag must match the Cargo version and point to a commit that passed CI and Gitleaks. [GitHub deployment environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
 
 ## Windows migration checks
 

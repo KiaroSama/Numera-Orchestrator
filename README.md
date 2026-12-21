@@ -25,20 +25,20 @@
 
 Numera Orchestrator is a Rust and Slint desktop editor for personal Codex agents. Choose a model and reasoning effort for each agent, then set how many executors to use and how many may run at once. Codex runs the workflow, so the editor can stay closed.
 
-![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](https://raw.githubusercontent.com/KiaroSama/Numera-Orchestrator/v1.2.1/docs/Numera-Orchestrator.png)
+![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](https://raw.githubusercontent.com/KiaroSama/Numera-Orchestrator/v1.2.2/docs/Numera-Orchestrator.png)
 
 ## Install
 
-Choose the ZIP for your system from [GitHub Releases](https://github.com/KiaroSama/Numera-Orchestrator/releases/tag/v1.2.1).
+Choose the ZIP for your system from [GitHub Releases](https://github.com/KiaroSama/Numera-Orchestrator/releases/tag/v1.2.2).
 
 | System | Archive | Executable inside the ZIP |
 | --- | --- | --- |
-| Windows x64 | `numera-orchestrator-1.2.1-windows-x64.zip` | `bin/Numera Orchestrator.exe` |
-| Windows Arm64 | `numera-orchestrator-1.2.1-windows-arm64.zip` | `bin/Numera Orchestrator.exe` |
-| Linux x64 | `numera-orchestrator-1.2.1-linux-x64.zip` | `bin/Numera Orchestrator` |
-| Linux Arm64 | `numera-orchestrator-1.2.1-linux-arm64.zip` | `bin/Numera Orchestrator` |
+| Windows x64 | `numera-orchestrator-1.2.2-windows-x64.zip` | `bin/Numera Orchestrator.exe` |
+| Windows Arm64 | `numera-orchestrator-1.2.2-windows-arm64.zip` | `bin/Numera Orchestrator.exe` |
+| Linux x64 | `numera-orchestrator-1.2.2-linux-x64.zip` | `bin/Numera Orchestrator` |
+| Linux Arm64 | `numera-orchestrator-1.2.2-linux-arm64.zip` | `bin/Numera Orchestrator` |
 
-Each release includes `SHA256SUMS`, detached `.sig` files and GitHub build provenance. [Verify the ZIP](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.1/docs/verification.md#verify-a-release-download), then extract it and open the executable under `bin/`. The Windows executable also carries timestamped Authenticode from a self-signed publisher certificate. Windows may report an untrusted publisher even when the ZIP verifies.
+Each release includes `SHA256SUMS`, detached `.sig` files and GitHub build provenance. [Verify the ZIP](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.2/docs/verification.md#verify-a-release-download), then extract it and open the executable under `bin/`. The Windows executable also carries timestamped Authenticode from a self-signed publisher certificate. Windows may report an untrusted publisher even when the ZIP verifies.
 
 The Linux editor needs a compatible glibc desktop with X11 or Wayland. To use the generated files on Linux, point the editor at the home of a Codex client that supports personal agents and skills. The steps below use the Codex Desktop interface.
 
@@ -90,7 +90,9 @@ The editor never makes model calls. A chat needs host evidence for each role, mo
 
 ## Reading the usage report
 
-The generated skill requires a token report at the end of each invocation, immediately before the participation footer. It lists host-reported input, cached input, output and total for each agent thread used in that invocation, including numbered executors and repeat reviewers. Cached input is part of input. Reasoning tokens count toward output. The coordinator's row is a snapshot taken before the final response. Incomplete records are marked `partial`, and missing counts are shown as `unknown`.
+The generated skill reports token usage immediately before the participation footer. Each agent thread gets a row with input, cached input, output and total tokens. This includes numbered executors and repeat reviewers. The coordinator's row is a snapshot taken before the final response.
+
+The last row, **Grand total**, sums each column across all threads. It counts the coordinator once and uses host totals for the final column. Cached input is already part of input, and reasoning tokens count toward output. A sum is `partial` if any contribution is incomplete and `unknown` if no counts are available.
 
 The participation footer distinguishes the four role families from individual executors.
 
@@ -102,7 +104,7 @@ The first fraction counts complete role families. The second counts distinct exe
 
 The report is a skill instruction. It does not modify global Codex instructions. A chat that never loads the skill has no reporting requirement from this project.
 
-To update an existing installation, open the v1.2.1 editor, select **Apply changes**, then start a new chat.
+To update an existing installation, open the v1.2.2 editor, select **Apply changes**, then start a new chat.
 
 ## Storage and removal
 
@@ -145,7 +147,7 @@ Keep the existing Codex home. The Rust editor reads versions 1 and 2 of the inst
 
 The suite exercises Slint controls, profile migration, executor scheduling, conflict detection and recovery using temporary homes. Windows CI measures instrumented library tests with LLVM. For a local report, install the `llvm-tools-preview` Rust component and run `cargo run --locked -p numera-tools -- coverage`. The coverage check requires more than 85%.
 
-The [verification guide](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.1/docs/verification.md) covers release checks and the Windows migration comparison. [deny.toml](deny.toml) documents maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
+The [verification guide](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.2/docs/verification.md) covers release checks and the Windows migration comparison. [deny.toml](deny.toml) documents maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
 
 ## Design references
 

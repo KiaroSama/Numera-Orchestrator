@@ -153,6 +153,10 @@ mod tests {
                     "Mark missing values as unknown",
                     "incomplete records as partial",
                     "Never estimate token counts or disclose transcripts",
+                    "last row must be **Grand total**",
+                    "including the coordinator snapshot exactly once",
+                    "Mark a column sum as partial",
+                    "use unknown if no values are available",
                 ] {
                     assert!(
                         tokens.contains(rule),

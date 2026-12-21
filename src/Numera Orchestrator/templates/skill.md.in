@@ -83,6 +83,13 @@ Mark missing values as unknown and any supported subtotals from incomplete recor
 If the host cannot identify the invocation or thread, or exposes no matching usage, report unknown.
 Never estimate token counts or disclose transcripts or raw telemetry.
 
+Use a table with columns for agent, input, cached input, output, and total tokens.
+The last row must be **Grand total** (translate the label into the user's language).
+Sum each column across all threads, including the coordinator snapshot exactly once.
+Use the recorded totals for the final cell. Do not count probe or retry breakdowns twice.
+Mark a column sum as partial if any contribution is missing or incomplete. For that column,
+use unknown if no values are available. Never treat missing usage as zero.
+
 ## Required usage report
 Only when this skill is active, end every final answer, including BLOCKED, failure, refusal and permission requests,
 with one usage line. Send the same status before waiting for a tool-based approval.

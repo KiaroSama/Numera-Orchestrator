@@ -2669,7 +2669,7 @@ dependencies = [
 
 [[package]]
 name = "numera-orchestrator"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "arboard",
  "fs2",
@@ -2686,7 +2686,7 @@ dependencies = [
 
 [[package]]
 name = "numera-tools"
-version = "1.2.1"
+version = "1.2.2"
 dependencies = [
  "image",
  "serde_json",
