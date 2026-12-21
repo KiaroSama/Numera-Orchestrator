@@ -1,8 +1,8 @@
 [package]
 name = "numera-orchestrator"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2024"
-rust-version = "1.97"
+rust-version = "1.100.1"
 authors = ["KiaroSama"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/KiaroSama/Numera-Orchestrator"

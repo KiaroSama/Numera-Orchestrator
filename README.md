@@ -7,28 +7,44 @@
 <div align="center">
 
 [![CI](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FKiaroSama%2FNumera-Orchestrator%2Fcommits%2Fmain%2Fstatus&query=%24.statuses%5B%3F%28%40.context%3D%3D%22coverage%22%29%5D.description&label=coverage&color=287a65&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
-[![Gitleaks](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/gitleaks.yml?branch=main&label=Gitleaks&color=047857&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/gitleaks.yml)
-[![GPL 3 or later](https://img.shields.io/badge/License-GPL--3.0--or--later-2164a7?style=flat-square)](#license)
-[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2FCargo.toml&query=%24.package.rust-version&label=Rust&color=8b5cf6&style=flat-square)](Cargo.toml)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0891b2?style=flat-square)](#build-and-verify)
-[![Install](https://img.shields.io/badge/Install-from%20source-d97706?style=flat-square)](#build-and-verify)
+[![coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FKiaroSama%2FNumera-Orchestrator%2Fcommits%2Fmain%2Fstatus&query=%24.statuses%5B0%5D.description&label=coverage&color=287a65&style=flat-square&cacheSeconds=300)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
+[![Gitleaks](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/gitleaks.yml?branch=main&label=Gitleaks&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/gitleaks.yml)
+[![License](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2FCargo.toml&query=%24.package.license&label=License&color=2164a7&style=flat-square)](#license)
+[![Release](https://img.shields.io/github/v/release/KiaroSama/Numera-Orchestrator?label=Release&color=716b22&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/releases/latest)
+[![Rust](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2Frust-toolchain.toml&query=%24.toolchain.channel&label=Rust&color=8b5cf6&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/blob/main/rust-toolchain.toml)
+[![Windows and Linux](https://img.shields.io/badge/Platforms-Windows%20%7C%20Linux-0891b2?style=flat-square)](#install)
+[![Install](https://img.shields.io/badge/Install-signed%20ZIP-d97706?style=flat-square)](#install)
 [![Usage](https://img.shields.io/badge/Guide-Codex%20Desktop-4c659a?style=flat-square)](#use-in-codex-desktop)
 [![Size](https://img.shields.io/github/repo-size/KiaroSama/Numera-Orchestrator?color=ca8a04&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/tree/main)
 [![Issues](https://img.shields.io/github/issues/KiaroSama/Numera-Orchestrator?color=6655b5&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/issues)
-[![CodeQL](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/codeql.yml?label=CodeQL&color=2671ae&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/codeql.yml)
-[![Semgrep](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/semgrep.yml?label=Semgrep&color=23755d&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/semgrep.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/codeql.yml?branch=main&label=CodeQL&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/codeql.yml)
+[![Semgrep](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/semgrep.yml?branch=main&label=Semgrep&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/semgrep.yml)
 [![Support donations](https://img.shields.io/badge/Support-donations-d04a9a?style=flat-square)](#donate)
 
 </div>
 
-Numera Orchestrator is a Windows editor for Codex Desktop, written in Rust. The interface is defined with the inline Slint macro. Choose a model and reasoning effort for each personal Codex agent. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
+Numera Orchestrator is a Rust and Slint desktop editor for personal Codex agents. Choose a model and reasoning effort for each agent, then set how many executors to use and how many may run at once. Codex runs the workflow, so the editor can stay closed.
 
-![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Numera-Orchestrator.png)
+![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](https://raw.githubusercontent.com/KiaroSama/Numera-Orchestrator/v1.2.1/docs/Numera-Orchestrator.png)
+
+## Install
+
+Choose the ZIP for your system from [GitHub Releases](https://github.com/KiaroSama/Numera-Orchestrator/releases/tag/v1.2.1).
+
+| System | Archive | Executable inside the ZIP |
+| --- | --- | --- |
+| Windows x64 | `numera-orchestrator-1.2.1-windows-x64.zip` | `bin/Numera Orchestrator.exe` |
+| Windows Arm64 | `numera-orchestrator-1.2.1-windows-arm64.zip` | `bin/Numera Orchestrator.exe` |
+| Linux x64 | `numera-orchestrator-1.2.1-linux-x64.zip` | `bin/Numera Orchestrator` |
+| Linux Arm64 | `numera-orchestrator-1.2.1-linux-arm64.zip` | `bin/Numera Orchestrator` |
+
+Each release includes `SHA256SUMS`, detached `.sig` files and GitHub build provenance. [Verify the ZIP](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.1/docs/verification.md#verify-a-release-download), then extract it and open the executable under `bin/`. The Windows executable also carries timestamped Authenticode from a self-signed publisher certificate. Windows may report an untrusted publisher even when the ZIP verifies.
+
+The Linux editor needs a compatible glibc desktop with X11 or Wayland. To use the generated files on Linux, point the editor at the home of a Codex client that supports personal agents and skills. The steps below use the Codex Desktop interface.
 
 ## Use in Codex Desktop
 
-[Build the editor from source](#build-and-verify), then open **bin/Numera Orchestrator.exe** on Windows x64. The editor runs as a standalone executable. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
+Open Codex Desktop once to create its home directory, then open the editor. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
 
 Open a **new chat**. Select **Numera Orchestrator** in the skills picker or use the editor's **Copy prompt** button.
 
@@ -86,7 +102,7 @@ The report is a skill instruction. It does not modify global Codex instructions.
 
 ## Storage and removal
 
-The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. It reads visible choices from `models_cache.json` and labels its fallback list if the cache is missing. The model menu filters reasoning levels. Session modes such as Persistent are excluded. Restart the editor to reread an updated catalog.
+The application resolves `CODEX_HOME`, falling back to `.codex` in your home directory. It reads visible choices from `models_cache.json` and labels its fallback list if the cache is missing. The model menu filters reasoning levels. Session modes such as Persistent are excluded. Restart the editor to reread an updated catalog.
 
 - `agents/orchestrator.toml`, `agents/orch_executor.toml`, `agents/orch_light.toml`, `agents/orch_review.toml` and the configured numbered executor files contain role settings.
 - `skills/orchestrator/SKILL.md` and `skills/orchestrator/agents/openai.yaml` contain the workflow and invocation policy.
@@ -97,7 +113,7 @@ The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. I
 
 ## Build and verify
 
-On Windows x64, install [Git](https://git-scm.com/downloads/win), [Rust with the MSVC toolchain](https://rustup.rs/) and Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. CI uses Rust 1.100.1. The installed editor needs neither Rust nor .NET.
+For a Windows source build, install [Git](https://git-scm.com/downloads/win), [rustup](https://rustup.rs/) and Visual Studio Build Tools with Desktop development with C++ and the Windows SDK. Use a native MSVC toolchain for your architecture. [`rust-toolchain.toml`](https://github.com/KiaroSama/Numera-Orchestrator/blob/main/rust-toolchain.toml) pins Rust 1.100.1 for local builds and CI. The downloaded editor runs without Rust or .NET.
 
 ```powershell
 git clone https://github.com/KiaroSama/Numera-Orchestrator.git
@@ -107,7 +123,11 @@ cargo run --locked -p numera-tools -- build
 & "./bin/Numera Orchestrator.exe"
 ```
 
-The Rust packaging tool checks the product name, all nine icon images and the checksum before replacing the executable in `bin`. For unattended first installation, use `& "./bin/Numera Orchestrator.exe" --install-defaults`. It returns 0 on success and 1 if the profile already exists or the update fails. Open Codex Desktop once before installation so its home directory exists.
+The Windows packaging tool checks the product name, all nine icon images and the checksum before replacing the executable in `bin`.
+
+For a Linux source build on Ubuntu 24.04, install Git, rustup, a C toolchain, `pkg-config`, `libfontconfig1-dev`, `libxkbcommon-dev`, `libwayland-dev` and `fonts-dejavu-core`. In the cloned repository, run `cargo build --locked -p numera-orchestrator` and open `./target/debug/numera-orchestrator` from a graphical session.
+
+For unattended first installation, pass `--install-defaults` to the executable. It returns 0 on success and 1 if the profile already exists or the update fails. The Codex home directory must exist before installation.
 
 ### Artwork
 
@@ -121,7 +141,7 @@ Keep the existing Codex home. The Rust editor reads versions 1 and 2 of the inst
 
 The suite exercises Slint controls, profile migration, executor scheduling, conflict detection and recovery using temporary homes. Windows CI measures instrumented library tests with LLVM. For a local report, install the `llvm-tools-preview` Rust component and run `cargo run --locked -p numera-tools -- coverage`. The coverage check requires more than 85%.
 
-The [migration checks](docs/verification.md) describe the Windows comparison and timing method. [deny.toml](deny.toml) documents six maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
+The [verification guide](https://github.com/KiaroSama/Numera-Orchestrator/blob/v1.2.1/docs/verification.md) covers release checks and the Windows migration comparison. [deny.toml](deny.toml) documents maintenance advisories from indirect dependencies. The editor uses Slint’s software renderer. Review the dependency graph again before enabling GPU features.
 
 ## Design references
 

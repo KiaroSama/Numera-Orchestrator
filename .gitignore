@@ -20,6 +20,8 @@
 .env*
 *.key
 *.pem
+!/docs/signing/publisher-cert.pem
+!/docs/signing/publisher-key.pem
 [Bb]in/
 [Oo]bj/
 *.pfx
