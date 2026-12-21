@@ -1,14 +1,32 @@
-# Orchestrator
+# Numera Orchestrator
+
+<div align="center">
+
+[![CI](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Frepos%2FKiaroSama%2FNumera-Orchestrator%2Fcommits%2Fmain%2Fstatus&query=%24.statuses%5B%3F%28%40.context%3D%3D%22coverage%22%29%5D.description&label=coverage&color=287a65&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/ci.yml)
+[![Gitleaks](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/gitleaks.yml?branch=main&label=Gitleaks&color=047857&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/gitleaks.yml)
+[![GPL 3 or later](https://img.shields.io/badge/License-GPL--3.0--or--later-2164a7?style=flat-square)](#license)
+[![SDK](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FKiaroSama%2FNumera-Orchestrator%2Fmain%2Fglobal.json&query=%24.sdk.version&label=.NET%20SDK&color=8b5cf6&style=flat-square)](global.json)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0891b2?style=flat-square)](#build-and-verify)
+[![Install](https://img.shields.io/badge/Install-from%20source-d97706?style=flat-square)](#build-and-verify)
+[![Usage](https://img.shields.io/badge/Guide-Codex%20Desktop-4c659a?style=flat-square)](#use-in-codex-desktop)
+[![Size](https://img.shields.io/github/repo-size/KiaroSama/Numera-Orchestrator?color=ca8a04&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/tree/main)
+[![Issues](https://img.shields.io/github/issues/KiaroSama/Numera-Orchestrator?color=6655b5&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/issues)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/codeql.yml?label=CodeQL&color=2671ae&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/codeql.yml)
+[![Semgrep](https://img.shields.io/github/actions/workflow/status/KiaroSama/Numera-Orchestrator/semgrep.yml?label=Semgrep&color=23755d&style=flat-square)](https://github.com/KiaroSama/Numera-Orchestrator/actions/workflows/semgrep.yml)
+[![Support donations](https://img.shields.io/badge/Support-donations-d04a9a?style=flat-square)](#donate)
+
+</div>
 
 Choose a model and reasoning effort for each personal Codex agent from a native Windows editor. Set how many executors to use and how many may run at once. Codex Desktop runs the workflow, so the editor can stay closed.
 
-![Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Orchestrator.png)
+![Numera Orchestrator on Windows with six configurable executors and a concurrency limit of three](docs/Orchestrator.png)
 
 ## Use in Codex Desktop
 
-Open **bin/Orchestrator.exe** on Windows x64 with the .NET 8 Desktop Runtime. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
+[Build the editor from source](#build-and-verify), then open **bin/Numera Orchestrator.exe** on Windows x64 with the .NET 8 Desktop Runtime. If the status says **Installed**, the personal files are present. Choose the models and efforts, then select **Apply changes**. The first installation uses **Install agents**.
 
-Open a **new chat**. Select **Orchestrator** in the skills picker or use the editor's **Copy prompt** button.
+Open a **new chat**. Select **Numera Orchestrator** in the skills picker or use the editor's **Copy prompt** button.
 
 ```text
 Use $orchestrator and its named agents to add a CSV export, test quoting and review the result.
@@ -32,7 +50,7 @@ On **Executors**, select **Manual** or **Auto** and configure 1–16 slots. Choo
 - **Auto** uses the first N slots in order. N is the number of meaningful execution packages identified by the planner, bounded by 1 and **Maximum executors**. A tightly coupled change stays together.
 - **Max parallel** limits how many executors work at once. With Auto set to 6 and a limit of 3, a single package needs one executor. Four independent packages can run in groups of three and one. Dependencies and shared files force serial work.
 
-Select **Apply changes**. Decreasing the count retires only managed numbered profiles. A locally modified file prevents the update. The editor leaves existing Codex concurrency settings alone. The [host thread limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) can further restrict parallelism. Scheduling is a workflow instruction, not an operating-system resource limit.
+Select **Apply changes**. Decreasing the count retires only managed numbered profiles. A locally modified file prevents the update. The editor leaves existing Codex concurrency settings alone. The [host thread limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) can further restrict parallelism. Codex follows the scheduling instructions within the limits of its host.
 
 **Other roles & activation** configures the planner, light worker and reviewer. Here **Manual** requires explicit skill selection and **Automatic** lets Codex choose the skill. This switch is independent of executor sizing. All four base roles remain mandatory. No model is added to the Codex picker.
 
@@ -48,7 +66,7 @@ If a required profile or setting is missing, unavailable, mismatched, denied, or
 
 The planner sets the scope and checks. The light worker handles a narrow step and the executor handles implementation or analysis within scope. Only independent work with disjoint files can run concurrently. After two failed attempts on a step or an unexpected interface, scope, or design issue, the planner can revise the plan once and the worker gets one revised attempt. The reviewer independently checks every result, including lookups. A `FIX` verdict gets one bounded correction, a new check run, and a verdict from a fresh reviewer. Missing permissions or exhausted retries stop the task.
 
-The editor never makes model calls. Running Codex agents uses your existing plan and can consume additional quota.
+The editor never makes model calls. A chat needs host evidence for each role, model and reasoning effort. If the host cannot provide it, the workflow stops for approval. Running Codex agents uses your existing plan and can consume additional quota.
 
 ## Reading the usage report
 
@@ -58,7 +76,7 @@ The report distinguishes the four role families from individual executors. For e
 Orchestrator: YES | 4/4 | Executors: 4/4 | peak: 2/3
 ```
 
-The first fraction counts complete role families. The second counts distinct executors that worked versus those selected for this task. Here, two assignments overlapped under a limit of three. The host measures each interval from dispatch to completion. Open threads and readiness checks alone cannot establish overlap. If timing is incomplete, the report shows `peak: unknown/3`. Idle agents, retries and substitutes do not add to the participation count. A blocked request reports partial or zero participation and waits for your decision.
+The first fraction counts complete role families. The second counts distinct executors that worked versus those selected for this task. Here, two assignments overlapped under a limit of three. Measure each interval using host events from dispatch to completion. Open threads and readiness checks alone cannot establish overlap. If timing is incomplete, the report shows `peak: unknown/3`. Idle agents, retries and substitutes do not add to the participation count. A blocked request reports partial or zero participation and waits for your decision.
 
 The report is a skill instruction. It does not modify global Codex instructions. A chat that never loads the skill has no reporting requirement from this project.
 
@@ -75,16 +93,32 @@ The application resolves `CODEX_HOME`, falling back to `%USERPROFILE%\.codex`. I
 
 ## Build and verify
 
-Use the .NET 8 SDK specified in `global.json`. From the project folder in PowerShell:
+Install [Git](https://git-scm.com/downloads/win) and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) for Windows x64. Check the SDK version in [global.json](global.json). Run these commands in PowerShell.
 
 ```powershell
-dotnet build tests/Checks.csproj
+git clone https://github.com/KiaroSama/Numera-Orchestrator.git
+Set-Location Numera-Orchestrator
+dotnet restore tests/Checks.csproj --locked-mode
+dotnet build tests/Checks.csproj --no-restore
 dotnet run --no-build --project tests/Checks.csproj
-dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o bin
+dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:RestoreLockedMode=true -o bin
+& "./bin/Numera Orchestrator.exe"
 ```
 
-The test program uses disposable homes under `.artifacts/`. It checks the model filter, the generated routing rules in both modes, ownership, rollback, removal and WPF interactions. It opens an off-screen test window. It never runs a paid model task. For unattended first installation only, run `Orchestrator.exe --install-defaults`. The command refuses to replace an existing installation.
+The test program uses disposable homes under `.artifacts/`. It checks the model filter, the generated routing rules in both modes, ownership, rollback, removal and WPF interactions. It opens an off-screen test window. It never runs a paid model task. For unattended first installation only, run `& "./bin/Numera Orchestrator.exe" --install-defaults`. The command refuses to replace an existing installation.
 
 ## Design references
 
 Independent implementation inspired by [Astra Orchestrator](https://github.com/dante01yoon/astra-orchestrator), [Codex Model Router](https://github.com/hooyao/codex-model-router) and [Antigravity's planner handoff](https://antigravity.google/docs/models/#orchestrator). The integration uses [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) and [skills](https://learn.chatgpt.com/docs/build-skills).
+
+## Author
+
+[KiaroSama](https://github.com/KiaroSama)
+
+## License
+
+Copyright © 2026 KiaroSama. You may redistribute and modify Numera Orchestrator under the [GNU General Public License](LICENSE), version 3 or any later version at your option (`GPL-3.0-or-later`).
+
+## Donate
+
+[Support KiaroSama’s open-source work](https://github.com/KiaroSama/Numera-Hook-Maker#donate).

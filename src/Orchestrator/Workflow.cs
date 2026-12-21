@@ -105,7 +105,7 @@ internal static class Workflow
         var auto = settings.Automatic ? "true" : "false";
         files["skills/orchestrator/agents/openai.yaml"] = $$"""
             interface:
-              display_name: "Orchestrator"
+              display_name: "Numera Orchestrator"
               short_description: "Plan, delegate, verify and recover with your model choices."
               default_prompt: "Use $orchestrator and its named agents to complete the following task."
             policy:
@@ -118,7 +118,7 @@ internal static class Workflow
             description: Coordinate Codex work with a planner, a pool of executors, a light worker and a reviewer. Use for Orchestrator requests and substantial multi-step changes. Respect requests for a plan or a report only.
             ---
 
-            # Orchestrator
+            # Numera Orchestrator
             You are the parent coordinator in the current Codex chat. Use native subagents.
             Do not call a second Codex process, change the chat model, or use an external provider.
 

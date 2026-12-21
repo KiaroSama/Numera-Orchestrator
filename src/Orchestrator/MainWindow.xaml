@@ -1,6 +1,6 @@
 <Window x:Class="Orchestrator.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Orchestrator" Width="920" Height="800" MinWidth="770" MinHeight="520" WindowStartupLocation="CenterScreen"
+ Title="Numera Orchestrator" Width="920" Height="800" MinWidth="770" MinHeight="520" WindowStartupLocation="CenterScreen"
  FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" Background="#15171A" Foreground="{StaticResource Ink}"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" SourceInitialized="OnSourceInitialized">
  <Window.Resources>
@@ -49,7 +49,7 @@
        </Canvas>
       </Viewbox>
       <StackPanel>
-       <TextBlock Text="Orchestrator" FontFamily="Segoe UI Variable Display, Segoe UI" FontWeight="SemiBold" FontSize="26"/>
+       <TextBlock Text="Numera Orchestrator" FontFamily="Segoe UI Variable Display, Segoe UI" FontWeight="SemiBold" FontSize="26"/>
        <TextBlock x:Name="Scope" Text="Codex Desktop   /   All projects" Foreground="{StaticResource Soft}" FontSize="13"/>
       </StackPanel>
      </StackPanel>

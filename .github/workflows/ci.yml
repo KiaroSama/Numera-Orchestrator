@@ -1,0 +1,93 @@
+name: CI
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check GitHub Actions files
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o lint.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  lint.tar.gz' | sha256sum -c -
+          tar xzf lint.tar.gz actionlint
+          curl -fsSL --retry 3 https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz -o zizmor.tar.gz
+          echo '3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  zizmor.tar.gz' | sha256sum -c -
+          tar xzf zizmor.tar.gz zizmor
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/actionlint"
+          "$RUNNER_TEMP/zizmor" --offline .github/workflows
+
+  windows:
+    name: Windows build and WPF checks
+    runs-on: windows-2025
+    timeout-minutes: 18
+    outputs:
+      coverage: ${{ steps.measure.outputs.coverage }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Restore locked packages and check formatting
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet restore tests/Checks.csproj --locked-mode
+          dotnet format src/Orchestrator/Orchestrator.csproj --no-restore --verify-no-changes
+          dotnet format tests/Checks.csproj --no-restore --verify-no-changes
+          dotnet build tests/Checks.csproj --no-restore
+      - name: Exercise the editor and measure application lines
+        id: measure
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet tool install --tool-path .tools dotnet-coverage --version 17.14.2
+          ./.tools/dotnet-coverage.exe collect -f cobertura -o coverage.xml ./tests/bin/Debug/net8.0-windows/Checks.exe
+          [xml]$report = Get-Content -Raw coverage.xml
+          $lines = @($report.SelectNodes("//class/lines/line") | Where-Object {
+            $class = $_.ParentNode.ParentNode
+            $class.name -like 'Orchestrator.*' -and $class.filename -match '\.cs$' -and
+              $class.filename -notmatch '([\\/]obj[\\/]|\.g\.cs$)'
+          } | Group-Object { "$($_.ParentNode.ParentNode.filename)#$($_.number)" })
+          if (!$lines.Count) { throw 'Missing application coverage data' }
+          $covered = @($lines | Where-Object { ($_.Group | Measure-Object -Property hits -Maximum).Maximum -gt 0 }).Count
+          $percent = 100.0 * $covered / $lines.Count
+          $display = $percent.ToString('F2', [Globalization.CultureInfo]::InvariantCulture)
+          "Application line coverage $display% ($covered/$($lines.Count))" | Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY
+          "coverage=$display" >> $env:GITHUB_OUTPUT
+          if ($percent -le 85) { throw 'Application coverage must exceed 85%' }
+      - name: Build single-file executable
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet publish src/Orchestrator/Orchestrator.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:RestoreLockedMode=true -o bin
+          if (!(Test-Path -LiteralPath 'bin/Numera Orchestrator.exe')) { throw 'Missing Windows executable' }
+
+  badge:
+    name: Record coverage
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      statuses: write
+    steps:
+      - name: Attach the measured percentage to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PERCENT: ${{ needs.windows.outputs.coverage }}
+        run: |
+          [[ $PERCENT =~ ^[0-9]+\.[0-9]{2}$ ]]
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=success -f context=coverage -f description="$PERCENT%" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent

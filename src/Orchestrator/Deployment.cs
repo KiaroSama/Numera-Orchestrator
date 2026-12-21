@@ -86,7 +86,7 @@ internal sealed class Deployment
         {
             var saved = Read();
             if (saved?.Revision != expected?.Revision)
-                throw new InvalidOperationException("Settings changed in another window. Reopen Orchestrator.");
+                throw new InvalidOperationException("Settings changed in another window. Reopen Numera Orchestrator.");
             var old = new Dictionary<string, byte[]?>();
             var previous = saved == null ? Array.Empty<string>() : Workflow.Files(saved.Settings.ExecutorCount);
             var paths = previous.Union(next.Keys, StringComparer.Ordinal).Where(k => k != State).Append(State).ToArray();

@@ -32,6 +32,7 @@ internal static partial class Program
     {
         var root = Path.GetFullPath(".artifacts/QA folder " + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
+        CheckFirstInstall(root);
         var store = new Deployment(root);
         var catalog = Catalog.Fallback();
         var modelFile = Path.Combine(root, "models_cache.json");
@@ -115,6 +116,11 @@ internal static partial class Program
         uiStore.Apply(Profile.Defaults(visibleModels).Resize(6, true, 3), visibleModels, null);
         CheckNativeWindow(uiStore, visibleModels);
         var window = new MainWindow(store, catalog);
+        Verify(window.Title == "Numera Orchestrator" && typeof(App).Assembly.GetName().Name == window.Title,
+            "Editor and binary identity");
+        var skillLabel = Workflow.Render(defaults)["skills/orchestrator/agents/openai.yaml"];
+        Verify(skillLabel.Contains("display_name: \"Numera Orchestrator\"") && skillLabel.Contains("Use $orchestrator "),
+            "Branded skill with compatible invocation");
         window.OtherPage.IsChecked = true;
         var picker = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[1];
         var effort = (System.Windows.Controls.ComboBox)window.Rows.Children.OfType<System.Windows.Controls.Grid>().ElementAt(1).Children[2];
@@ -156,6 +162,35 @@ internal static partial class Program
             encoder.Save(file);
         }
         Console.WriteLine($"{passed} checks passed");
+    }
+
+    private static void CheckFirstInstall(string root)
+    {
+        var home = Directory.CreateDirectory(Path.Combine(root, "Fresh user")).FullName;
+        var editor = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = Path.Combine(AppContext.BaseDirectory, "Numera Orchestrator.exe"),
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        editor.ArgumentList.Add("--install-defaults");
+        editor.Environment["CODEX_HOME"] = home;
+        int Install()
+        {
+            using var process = System.Diagnostics.Process.Start(editor)
+                ?? throw new InvalidOperationException("Could not launch editor.");
+            if (!process.WaitForExit(30000))
+            {
+                process.Kill();
+                throw new TimeoutException("The unattended installer did not exit.");
+            }
+            return process.ExitCode;
+        }
+        var store = new Deployment(home);
+        Verify(Install() == 0, "First install with spaces in executable and home paths");
+        var installed = store.Read() ?? throw new InvalidOperationException("Missing installation.");
+        Verify(!installed.Settings.Automatic && installed.Settings.ExecutorCount == 1, "Default activation and pool");
+        Verify(Install() == 1 && store.Read()?.Revision == installed.Revision, "Protect existing user settings");
     }
 
     private static void CheckSkillPolicy(string skill, Profile settings, string mode)

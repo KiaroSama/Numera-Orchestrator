@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>Orchestrator</AssemblyName>
-    <Product>Orchestrator</Product>
-    <Version>1.1.0</Version>
+    <AssemblyName>Numera Orchestrator</AssemblyName>
+    <RootNamespace>Orchestrator</RootNamespace>
+    <Authors>KiaroSama</Authors>
+    <Company>KiaroSama</Company>
+    <RepositoryUrl>https://github.com/KiaroSama/Numera-Orchestrator</RepositoryUrl>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <NuGetLockFilePath Condition="'$(PublishSingleFile)' == 'true'">packages.publish.lock.json</NuGetLockFilePath>
+    <Product>Numera Orchestrator</Product>
+    <Version>1.1.1</Version>
     <Description>Personal Codex agent settings for Windows</Description>
     <ApplicationIcon>Orchestrator.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>

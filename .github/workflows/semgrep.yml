@@ -1,0 +1,23 @@
+name: Semgrep
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Semgrep C# scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan application and test sources
+        run: |
+          set -euo pipefail
+          pipx run --spec 'semgrep==1.190.0' semgrep scan --config p/csharp --metrics=off --disable-version-check --error src/Orchestrator/*.cs tests/*.cs

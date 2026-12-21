@@ -210,7 +210,7 @@ public partial class MainWindow : Window
         if (ModeHelp is null) return;
         ModeHelp.Text = Automatic.IsChecked == true
             ? "Codex can choose this skill for substantial tasks."
-            : "Only use Orchestrator when you explicitly request it.";
+            : "Only use Numera Orchestrator when you explicitly request it.";
         Changed();
     }
 
@@ -249,7 +249,7 @@ public partial class MainWindow : Window
         Save.Content = installed == null ? "Install agents" : "Apply changes";
         Save.IsEnabled = Complete && (installed is null || dirty);
         Notice.Text = !Complete ? (Missing >= 0 ? $"Choose a model and effort for {Workflow.Name(Missing)}." : "Select a parallel limit.")
-            : installed == null ? $"Installs {Count + 3} personal agents and the Orchestrator skill."
+            : installed == null ? $"Installs {Count + 3} personal agents and the Numera Orchestrator skill."
             : Count < installed.Settings.ExecutorCount ? $"Saving retires {installed.Settings.ExecutorCount - Count} executor profile(s)."
             : dirty ? "Changes apply to new chats after saving." : "Use $orchestrator in a new Codex chat.";
     }
@@ -262,7 +262,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Log.Event("ERROR", "Editor", ex.GetType().Name);
-            MessageBox.Show(this, ex.Message, "Orchestrator", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, "Numera Orchestrator", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -276,8 +276,8 @@ public partial class MainWindow : Window
 
     private void RemoveClicked(object sender, RoutedEventArgs e) => Operate(() =>
     {
-        if (installed == null || MessageBox.Show(this, $"Remove all {installed.Settings.Roles.Length} Orchestrator agents, their settings and the skill from all projects?",
-            "Uninstall Orchestrator", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (installed == null || MessageBox.Show(this, $"Remove all {installed.Settings.Roles.Length} Numera Orchestrator agents, their settings and the skill from all projects?",
+            "Uninstall Numera Orchestrator", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         store.Remove(installed);
         installed = null;
         Log.Event("INFO", "Deployment", "removed");
@@ -292,7 +292,7 @@ public partial class MainWindow : Window
 
     private void AskBeforeClosing(object? sender, CancelEventArgs e)
     {
-        if (dirty && MessageBox.Show(this, "Discard your unsaved changes?", "Orchestrator",
+        if (dirty && MessageBox.Show(this, "Discard your unsaved changes?", "Numera Orchestrator",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) e.Cancel = true;
     }
 }

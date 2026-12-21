@@ -6,7 +6,7 @@ namespace Orchestrator;
 internal static class Log
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "logs");
-    private static readonly string PathName = Path.Combine(Folder, $"Orchestrator_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss}_UTC_{Environment.ProcessId}.log");
+    private static readonly string PathName = Path.Combine(Folder, $"Numera-Orchestrator_{DateTime.UtcNow:yyyy-MM-dd_HH-mm-ss}_UTC_{Environment.ProcessId}.log");
     public static void Event(string level, string component, string action)
     {
         try
@@ -47,7 +47,7 @@ public partial class App : Application
         {
             Log.Event("ERROR", "Startup", ex.GetType().Name);
             if (!e.Args.Contains("--install-defaults"))
-                MessageBox.Show(ex.Message, "Orchestrator", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.Message, "Numera Orchestrator", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
