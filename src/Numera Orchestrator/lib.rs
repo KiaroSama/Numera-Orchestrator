@@ -1,3 +1,4 @@
+mod checksum;
 mod model;
 mod pool;
 mod storage;

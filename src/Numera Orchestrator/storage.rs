@@ -1,10 +1,10 @@
+use crate::checksum::digest;
 use crate::{
     model::{Catalog, Profile},
     workflow,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
     fs::{self, Metadata, OpenOptions},
@@ -301,10 +301,6 @@ fn delete_if_present(path: &Path) -> io::Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
         result => result,
     }
-}
-
-fn digest(data: &[u8]) -> String {
-    format!("{:X}", Sha256::digest(data))
 }
 
 #[cfg(windows)]

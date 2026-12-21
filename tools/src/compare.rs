@@ -1,6 +1,5 @@
 use std::{
     collections::BTreeMap,
-    env,
     error::Error,
     ffi::OsStr,
     fs::{self, File, Metadata, OpenOptions},
@@ -16,7 +15,6 @@ use std::{
 };
 
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use uuid::Uuid;
 use windows::{
     Win32::{
@@ -119,8 +117,7 @@ struct Editor {
 }
 
 pub fn run(original: &Path, candidate: &Path, include_gui: bool) -> Result<()> {
-    let project = env::current_dir()?;
-    let artifacts = project.join(".artifacts");
+    let artifacts = std::path::absolute(".artifacts")?;
     let parity = artifacts.join("parity");
     for folder in [&artifacts, &parity] {
         match fs::create_dir(folder) {
@@ -232,7 +229,7 @@ fn snapshot(folder: &Path) -> Result<Snapshot> {
                     .to_str()
                     .ok_or("Fixture filename is not valid Unicode")?
                     .replace('\\', "/");
-                files.insert(name, format!("{:X}", Sha256::digest(fs::read(path)?)));
+                files.insert(name, crate::checksum::digest(&fs::read(path)?));
             }
         }
         Ok(())

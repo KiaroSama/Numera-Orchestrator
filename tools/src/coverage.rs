@@ -1,19 +1,6 @@
 use crate::{Result, cargo, check, output};
 use serde_json::Value;
-use std::{env, fs, io::Write, path::PathBuf, process::Command};
-
-fn report(key: &str, s: &str) -> Result<()> {
-    if let Some(file) = env::var_os(key) {
-        writeln!(
-            fs::OpenOptions::new()
-                .create(true)
-                .append(true)
-                .open(file)?,
-            "{s}"
-        )?;
-    }
-    Ok(())
-}
+use std::{fs, path::PathBuf, process::Command};
 
 pub fn run() -> Result<()> {
     let version = output(Command::new("rustc").arg("-vV"))?;
@@ -100,6 +87,6 @@ pub fn run() -> Result<()> {
         .ok_or("Invalid percentage")?;
     let summary = format!("Application test coverage {percent:.2}% ({covered}/{total} lines)");
     println!("{summary}");
-    report("GITHUB_STEP_SUMMARY", &summary)?;
-    report("GITHUB_OUTPUT", &format!("coverage={percent:.2}"))
+    println!("coverage={percent:.2}");
+    Ok(())
 }

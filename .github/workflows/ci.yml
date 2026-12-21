@@ -61,7 +61,12 @@ jobs:
         run: cargo test --locked -p numera-tools
       - name: Measure editor coverage
         id: measure
-        run: cargo run --locked -p numera-tools -- coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo run --locked -p numera-tools -- coverage | tr -d '\r' | tee "$RUNNER_TEMP/coverage.txt"
+          grep '^Application test coverage ' "$RUNNER_TEMP/coverage.txt" >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^coverage=[0-9]+[.][0-9]{2}$' "$RUNNER_TEMP/coverage.txt" >> "$GITHUB_OUTPUT"
       - name: Package Windows editor and validate its icons
         run: cargo run --locked -p numera-tools -- build
 

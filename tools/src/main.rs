@@ -6,7 +6,8 @@ mod coverage;
 #[cfg(windows)]
 mod gui;
 
-use sha2::{Digest, Sha256};
+#[path = "../../src/Numera Orchestrator/checksum.rs"]
+mod checksum;
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -16,6 +17,8 @@ use std::{
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn main() -> Result<()> {
+    // Discard argv[0]. Only explicit, trusted development commands select executables.
+    // nosemgrep: rust.lang.security.args-os.args-os
     let mut args = env::args_os().skip(1);
     let command = args.next();
     let rest: Vec<_> = args.collect();
@@ -85,16 +88,16 @@ fn build() -> Result<()> {
         bytes.windows(product.len()).any(|s| s == product),
         "Missing Windows product identity".into(),
     )?;
-    let digest = Sha256::digest(&bytes);
+    let digest = checksum::digest(&bytes);
     fs::create_dir_all("bin")?;
     let dest = Path::new("bin/Numera Orchestrator.exe");
     let tmp = tempfile::NamedTempFile::new_in("bin")?;
     fs::copy(source, tmp.path())?;
     check::assert_true(
-        Sha256::digest(fs::read(tmp.path())?) == digest,
+        checksum::digest(&fs::read(tmp.path())?) == digest,
         "Executable checksum mismatch".into(),
     )?;
     tmp.persist(dest)?;
-    println!("Built {} ({digest:X})", dest.display());
+    println!("Built {} ({digest})", dest.display());
     Ok(())
 }
